@@ -42,8 +42,9 @@ def require_ci(runs, sha, branch="main"):
         raise ValueError(f"CI did not succeed for {sha}: {latest.get('html_url', '')}")
 
 
-def wait_for_ci(fetch, sha, branch="main", timeout=2700, interval=30, sleep=time.sleep,
-                clock=time.monotonic):
+def wait_for_ci(
+    fetch, sha, branch="main", timeout=2700, interval=30, sleep=time.sleep, clock=time.monotonic
+):
     """Wait while the exact-commit CI is not registered yet or still queued/running.
 
     A tag pushed together with its commit starts the release while CI is still running.

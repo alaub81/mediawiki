@@ -53,8 +53,14 @@ class ReleasePlanTests(unittest.TestCase):
             sleeps.append(seconds)
             now[0] += seconds
 
-        wait_for_ci(lambda: next(calls), self.sha, timeout=timeout, interval=30,
-                    sleep=sleep, clock=lambda: now[0])
+        wait_for_ci(
+            lambda: next(calls),
+            self.sha,
+            timeout=timeout,
+            interval=30,
+            sleep=sleep,
+            clock=lambda: now[0],
+        )
         return sleeps
 
     def test_wait_for_running_ci_until_success(self):
