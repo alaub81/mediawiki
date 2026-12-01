@@ -161,10 +161,12 @@ tmp="/etc/clamav/.clamd.remote.conf.new"
 chmod 0644 "$tmp"
 mv -f "$tmp" /etc/clamav/clamd.remote.conf
 
+# Jobs run as www-data: jobs render pages and create thumbnails under images/thumb; created
+# by root, Apache could no longer store thumbnails there ("thumbnail-dest-create").
 if [ "${MW_JOBS_CRON:-false}" = "true" ]; then
   add_cron_if_missing \
     "* * * * *" \
-    "php /var/www/html/maintenance/run.php runJobs --wait --maxjobs=200"
+    "runuser -u www-data -- php /var/www/html/maintenance/run.php runJobs --wait --maxjobs=200"
 fi
 
 # Start supercronic in the background (logs in JSON format)

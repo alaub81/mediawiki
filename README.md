@@ -483,16 +483,16 @@ docker compose exec -T opensearch \
 ### Rebuild the complete index
 
 ```bash
-docker compose exec -T mediawiki \
+docker compose exec -T -u www-data mediawiki \
   php maintenance/run.php update --quick
 
-docker compose exec -T mediawiki \
+docker compose exec -T -u www-data mediawiki \
   php maintenance/run.php CirrusSearch:UpdateSearchIndexConfig --startOver
 
-docker compose exec -T mediawiki \
+docker compose exec -T -u www-data mediawiki \
   php maintenance/run.php CirrusSearch:ForceSearchIndex
 
-docker compose exec -T mediawiki \
+docker compose exec -T -u www-data mediawiki \
   php maintenance/run.php CirrusSearch:UpdateSuggesterIndex
 ```
 
@@ -546,6 +546,18 @@ CirrusSearch
 The old Elasticsearch volume can remain untouched until the migration has been verified. Remove it only when it is no longer needed.
 
 ## Scheduled jobs
+
+Supercronic runs as root, but every PHP job switches to `www-data` (`runuser` in the cron
+line or in the helper script). MediaWiki creates thumbnail directories under `images/thumb`
+while it renders pages; created by root, Apache can no longer store thumbnails there and the
+wiki shows "The thumbnail could not be saved to its destination". Run manual maintenance
+commands the same way: `docker compose exec -u www-data mediawiki php maintenance/run.php …`.
+If an older image already left root-owned files behind, repair them once:
+
+```bash
+docker compose exec mediawiki find /var/www/html/images ! -user www-data | head   # empty = fine
+docker compose exec mediawiki chown -R www-data:www-data /var/www/html/images
+```
 
 ### MediaWiki job queue
 
@@ -830,10 +842,10 @@ Ensure that Elastica and CirrusSearch were installed from the MediaWiki 1.46 rel
 Rebuild the index:
 
 ```bash
-docker compose exec -T mediawiki \
+docker compose exec -T -u www-data mediawiki \
   php maintenance/run.php CirrusSearch:UpdateSearchIndexConfig --startOver
 
-docker compose exec -T mediawiki \
+docker compose exec -T -u www-data mediawiki \
   php maintenance/run.php CirrusSearch:ForceSearchIndex
 ```
 
