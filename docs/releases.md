@@ -6,12 +6,15 @@ deferred and KIWIOne is outside this migration.
 
 ## Regular release
 
-1. Push the source commit to the default branch and wait for its CI to finish.
-2. Only after successful CI, push an existing local stable `vMAJOR.MINOR.PATCH` tag
-   pointing to that exact commit. Prereleases are not supported by this workflow.
+1. Push the source commit to the default branch.
+2. Push an existing local stable `vMAJOR.MINOR.PATCH` tag pointing to that exact
+   commit; it may be pushed together with the commit. Prereleases are not
+   supported by this workflow.
 3. The planner checks GitHub's CI runs for that SHA, push event and default branch.
-   The newest run/attempt must be completed and successful. Missing, failed,
-   queued or unverifiable CI blocks planning; there is no polling loop or bypass.
+   The newest run/attempt must be completed and successful. While that CI is not
+   registered yet, queued or running, the planner waits (every 30 seconds, at most
+   `CI_WAIT_MINUTES`, 45 by default). Failed, still pending after the wait, or
+   unverifiable CI blocks planning; there is no bypass.
 4. The previous lower stable tag must be reachable from the selected source.
    Changed image inputs build; unchanged images reuse a verified immutable index
    from that previous release. A missing image/platform falls back to a build;

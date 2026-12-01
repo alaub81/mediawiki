@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import time
 import urllib.parse
 import urllib.request
 
@@ -19,7 +20,8 @@ def command(*args):
     return subprocess.check_output(args, text=True).strip()
 
 
-def require_ci(runs, sha, branch="main"):
+def latest_ci(runs, sha, branch="main"):
+    """Newest trusted CI run/attempt for the exact commit (push to the default branch)."""
     eligible = [
         run
         for run in runs
@@ -28,10 +30,37 @@ def require_ci(runs, sha, branch="main"):
         and run.get("head_branch") == branch
     ]
     if not eligible:
+        return None
+    return max(eligible, key=lambda run: (run.get("run_number", 0), run.get("run_attempt", 0)))
+
+
+def require_ci(runs, sha, branch="main"):
+    latest = latest_ci(runs, sha, branch)
+    if latest is None:
         raise ValueError(f"No trusted main-branch CI run for {sha}; push and finish CI first")
-    latest = max(eligible, key=lambda run: (run.get("run_number", 0), run.get("run_attempt", 0)))
     if latest.get("status") != "completed" or latest.get("conclusion") != "success":
         raise ValueError(f"CI did not succeed for {sha}: {latest.get('html_url', '')}")
+
+
+def wait_for_ci(fetch, sha, branch="main", timeout=2700, interval=30, sleep=time.sleep,
+                clock=time.monotonic):
+    """Wait while the exact-commit CI is not registered yet or still queued/running.
+
+    A tag pushed together with its commit starts the release while CI is still running.
+    A completed run decides at once (failure stays fatal); after the timeout the normal
+    check fails for a run that is still pending.
+    """
+    deadline = clock() + timeout
+    while True:
+        runs = fetch()
+        latest = latest_ci(runs, sha, branch)
+        pending = latest is None or latest.get("status") != "completed"
+        if not pending or clock() >= deadline:
+            require_ci(runs, sha, branch)
+            return
+        state = latest.get("status") if latest else "not registered yet"
+        print(f"Waiting for CI of {sha} ({state}) ...", flush=True)
+        sleep(interval)
 
 
 def fetch_ci(repository, sha):
@@ -136,10 +165,11 @@ def main():
     for release in selected:
         ref = release["ref"]
         sha = command("git", "rev-parse", f"{ref}^{{commit}}")
-        require_ci(
-            fetch_ci(os.environ["GITHUB_REPOSITORY"], sha),
+        wait_for_ci(
+            lambda sha=sha: fetch_ci(os.environ["GITHUB_REPOSITORY"], sha),
             sha,
             os.environ.get("DEFAULT_BRANCH", "main"),
+            timeout=int(os.environ.get("CI_WAIT_MINUTES") or "45") * 60,
         )
         index = stable.index(ref)
         reachable = set(command("git", "tag", "--merged", sha).splitlines())

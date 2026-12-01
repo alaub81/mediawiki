@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from unittest.mock import Mock, patch
 
-from release_plan import build_paths, plan_images, registry_source, require_ci
+from release_plan import build_paths, plan_images, registry_source, require_ci, wait_for_ci
 
 
 class ReleasePlanTests(unittest.TestCase):
@@ -42,6 +42,34 @@ class ReleasePlanTests(unittest.TestCase):
         ):
             with self.subTest(changed=changed), self.assertRaises(ValueError):
                 require_ci([self.run, dict(self.run, **changed)], self.sha)
+
+    def wait(self, responses, timeout=100):
+        """Run wait_for_ci with a fake clock; each sleep advances it by the interval."""
+        now = [0]
+        calls = iter(responses)
+        sleeps = []
+
+        def sleep(seconds):
+            sleeps.append(seconds)
+            now[0] += seconds
+
+        wait_for_ci(lambda: next(calls), self.sha, timeout=timeout, interval=30,
+                    sleep=sleep, clock=lambda: now[0])
+        return sleeps
+
+    def test_wait_for_running_ci_until_success(self):
+        running = dict(self.run, status="in_progress", conclusion=None)
+        sleeps = self.wait([[], [running], [self.run]])
+        self.assertEqual(sleeps, [30, 30])
+
+    def test_completed_failure_fails_without_waiting(self):
+        with self.assertRaises(ValueError):
+            self.wait([[dict(self.run, conclusion="failure")]])
+
+    def test_wait_times_out_on_pending_ci(self):
+        queued = [dict(self.run, status="queued", conclusion=None)]
+        with self.assertRaises(ValueError):
+            self.wait([queued] * 10, timeout=60)
 
     def plan(self, files, inspect=None, refresh=False, previous="v1.9.0"):
         return plan_images(
