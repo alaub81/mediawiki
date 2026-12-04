@@ -85,7 +85,14 @@ class DependencyConfigTests(unittest.TestCase):
                 # The dev overlay inherits service versions from the common base.
                 for compose in ("compose.yml", "compose.setup.yml"):
                     with self.subTest(template=path, variable=variable, compose=compose):
-                        self.assertIn(f"${{{variable}:-{value}}}", (ROOT / compose).read_text())
+                        compose_content = (ROOT / compose).read_text()
+                        self.assertIn(f"${{{variable}:-{value}}}", compose_content)
+                        if package == "mariadb":
+                            compose_manager = manager_for(compose)
+                            self.assertEqual(compose_manager["depNameTemplate"], package)
+                            self.assertEqual(
+                                extract(compose_manager, compose_content), [{"currentValue": value}]
+                            )
             self.assertEqual(
                 Counter((m["depName"], m["currentValue"]) for m in extract(manager, content)),
                 expected,
@@ -102,7 +109,6 @@ class DependencyConfigTests(unittest.TestCase):
         cases = {
             "ubuntu": (["24.04"], ["22.04", "26.04", "latest"]),
             "mediawiki": (["1.46", "1.46.99"], ["1.45", "1.47", "2.0.0"]),
-            "mariadb": (["12.3", "12.3.4"], ["12.2", "13", "13.1.1", "12.3.4-rc", "latest"]),
             "docker-registry.wikimedia.org/repos/search-platform/cirrussearch-opensearch-image": (
                 ["v1.3.20-12", "v1.3.99-123"],
                 ["v2.0.0-1", "v1.4.0-1", "latest"],

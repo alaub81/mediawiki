@@ -29,7 +29,7 @@ and [Renovate scheduling documentation](https://docs.renovatebot.com/key-concept
 | Supercronic | Download URL in `resources/mediawiki/Dockerfile`; covers both target architectures. |
 | Base and service images | Dockerfiles and Compose files, plus annotated versions in `.env.example` and `.env.secrets`. |
 | MediaWiki | Remains on the tested `1.46` line; moving to another line requires a compatibility review and a configuration change. |
-| MariaDB | Allows `12.3` LTS and its patch tags. Update the Renovate rule when adopting a new MariaDB LTS line. |
+| MariaDB | Renovate reads the numeric tags published with the official `lts` alias and updates the Compose defaults and environment templates in one PR. The PR requires manual review. The tag catalog has no release timestamps, so the three-day release delay does not apply to this lookup. |
 | CirrusSearch OpenSearch | Remains on Wikimedia's `v1.3.x-build` images; other major lines are deliberately outside the allowed range. |
 | Wanda Elasticsearch | Remains on `8.19.x`; review Wanda compatibility before changing that range. |
 | Published project images | This repository's own image references are excluded from Renovate to avoid release/update loops. Update their release line deliberately. |

@@ -31,6 +31,16 @@
     ".test-reports/**",
     "secrets/**"
   ],
+  "customDatasources": {
+    "mariadb-lts": {
+      "defaultRegistryUrlTemplate": "https://raw.githubusercontent.com/docker-library/official-images/master/library/mariadb",
+      "format": "plain",
+      "transformTemplates": [
+        "{ \"tags\": [releases.version[$contains($, /^Tags: /) and 'lts' in $split($substringAfter($, 'Tags: '), ', ')].$split($substringAfter($, 'Tags: '), ', ')] }",
+        "{ \"releases\": [tags[$contains($, /^\\d+\\.\\d+(?:\\.\\d+)?$/)].{ \"version\": $ }] }"
+      ]
+    }
+  },
   "customManagers": [
     {
       "customType": "regex",
@@ -67,6 +77,19 @@
       "matchStrings": [
         "# renovate: datasource=docker depName=(?<depName>[^\\s]+)\\n[A-Z_]+_VERSION=(?<currentValue>[^\\s]+)"
       ],
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "description": "Track the MariaDB fallback tag in both Compose files",
+      "managerFilePatterns": [
+        "/^compose(?:\\.setup)?\\.yml$/"
+      ],
+      "matchStrings": [
+        "image: mariadb:\\$\\{MARIADB_VERSION:-(?<currentValue>[^}\\s]+)\\}"
+      ],
+      "depNameTemplate": "mariadb",
       "datasourceTemplate": "docker",
       "versioningTemplate": "docker"
     }
@@ -125,14 +148,17 @@
       "groupName": "MediaWiki release line"
     },
     {
-      "description": "Stay on the selected MariaDB LTS release line",
+      "description": "Use only Docker Official Image tags published alongside the MariaDB lts alias",
       "matchDatasources": [
         "docker"
       ],
       "matchPackageNames": [
         "mariadb"
       ],
-      "allowedVersions": "/^12\\.3(?:\\.\\d+)?$/"
+      "overrideDatasource": "custom.mariadb-lts",
+      "versioning": "docker",
+      "minimumReleaseAgeBehaviour": "timestamp-optional",
+      "groupName": "MariaDB LTS"
     },
     {
       "matchDatasources": [
@@ -168,6 +194,9 @@
     {
       "matchUpdateTypes": [
         "major"
+      ],
+      "matchPackageNames": [
+        "!mariadb"
       ],
       "automerge": false,
       "groupName": null
