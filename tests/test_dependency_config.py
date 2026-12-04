@@ -102,6 +102,7 @@ class DependencyConfigTests(unittest.TestCase):
         cases = {
             "ubuntu": (["24.04"], ["22.04", "26.04", "latest"]),
             "mediawiki": (["1.46", "1.46.99"], ["1.45", "1.47", "2.0.0"]),
+            "mariadb": (["12.3", "12.3.4"], ["12.2", "13", "13.1.1", "12.3.4-rc", "latest"]),
             "docker-registry.wikimedia.org/repos/search-platform/cirrussearch-opensearch-image": (
                 ["v1.3.20-12", "v1.3.99-123"],
                 ["v2.0.0-1", "v1.4.0-1", "latest"],

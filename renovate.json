@@ -125,6 +125,16 @@
       "groupName": "MediaWiki release line"
     },
     {
+      "description": "Stay on the selected MariaDB LTS release line",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "mariadb"
+      ],
+      "allowedVersions": "/^12\\.3(?:\\.\\d+)?$/"
+    },
+    {
       "matchDatasources": [
         "docker"
       ],
