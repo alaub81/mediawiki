@@ -58,9 +58,9 @@ extension name is **DynamicPageList**. It is one extension, not two.
 
 The build downloads these extensions from the public Wikimedia GitHub mirrors
 (`wikimedia/mediawiki-extensions-<name>`), except RottenLinks, which uses its
-Miraheze GitHub repository. ExternalData (3.7.1, including CVE-2026-132734),
-Wanda (3.1.0, including the API endpoint override/secret leak fix) and RottenLinks
-use explicit commit pins.
+Miraheze GitHub repository. ExternalData (3.7.2, including CVE-2026-132734),
+Wanda (3.1.0, including the API endpoint override/secret leak fix) and
+RottenLinks (2.3.0) use explicit commit pins.
 Existing Wanda configurations must use `$wgWandaSearchEngineUrl` instead of
 `$wgWandaLLMElasticsearchUrl` with Wanda 3.1.0; the setup script and example
 settings use the new name.

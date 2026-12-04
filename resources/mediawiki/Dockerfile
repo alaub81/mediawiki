@@ -90,9 +90,9 @@ RUN set -eux; \
   for ext in $MW_INSTALL_EXTENSIONS; do \
     url="https://github.com/wikimedia/mediawiki-extensions-${ext}.git"; \
     if [ "$ext" = "ExternalData" ]; then \
-      # Pin ExternalData 3.7.1 including the CVE-2026-132734 security fix.
+      # Pin ExternalData 3.7.2 including the CVE-2026-132734 security fix.
       clone_fixed_commit "$url" "/var/www/html/extensions/$ext" \
-                         "33f353579dde7928dc2de024934363819ecff6f5" "master"; \
+                         "579dd1565a71afbb2fab3f003a60eaa1af673600" "master"; \
     else \
       clone_with_fallback "$url" "/var/www/html/extensions/$ext"; \
     fi; \
@@ -115,13 +115,13 @@ RUN set -eux; \
   #                    "$COMMIT" "$BRANCH"; \
   # Pin Wanda 3.1.0 including the API endpoint override/secret leak security fix.
   BRANCH="master"; \
-  COMMIT="ad8876cb2fa3f7d55e9098235e871700dc32ac4a"; \
+  COMMIT="9babb695d0402826adbce1043ed04b4210e54d96"; \
   clone_fixed_commit "https://github.com/wikimedia/mediawiki-extensions-Wanda.git" \
                      "/var/www/html/extensions/Wanda" \
                      "$COMMIT" "$BRANCH"; \
   BRANCH="main"; \
   # COMMIT="30c4dd5da467f9ae9dd52fb3df0dad9712ef5445"; \
-  COMMIT="c526ee467fa230dae6e140b9251c51850693619d"; \
+  COMMIT="f01cd129b6765a95755c159cf56f1f0c80a4945b"; \
   clone_fixed_commit "https://github.com/miraheze/RottenLinks.git" \
                      "/var/www/html/extensions/RottenLinks" \
                      "$COMMIT" "$BRANCH"; \
