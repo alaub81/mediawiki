@@ -120,7 +120,7 @@ services:
           - db
 
   clamav:
-    image: clamav/clamav-debian:${CLAMAV_VERSION:-stable}
+    image: clamav/clamav-debian:${CLAMAV_VERSION:-1.5.5}
     restart: unless-stopped
     profiles: ["clamav"]
     volumes:
@@ -141,7 +141,7 @@ services:
       app-nw:
 
   memcached:
-    image: memcached:${MEMCACHED_VERSION:-alpine}
+    image: memcached:${MEMCACHED_VERSION:-1.6.45-alpine}
     restart: unless-stopped
     command: ["-m", "${MEMCACHED_CACHE_MB:-16}"]
     environment:

@@ -3,6 +3,7 @@
 import base64
 import argparse
 import http.cookiejar
+import os
 from pathlib import Path
 import re
 import socket
@@ -91,7 +92,7 @@ def main():
             network,
             "-p",
             "127.0.0.1::11211",
-            "memcached:alpine",
+            os.getenv("MEMCACHED_TEST_IMAGE", "memcached:alpine"),
             "-m",
             "16",
         )

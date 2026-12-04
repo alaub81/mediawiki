@@ -82,14 +82,13 @@
     },
     {
       "customType": "regex",
-      "description": "Track the MariaDB fallback tag in both Compose files",
+      "description": "Track version variables with Docker image fallback tags in both Compose files",
       "managerFilePatterns": [
         "/^compose(?:\\.setup)?\\.yml$/"
       ],
       "matchStrings": [
-        "image: mariadb:\\$\\{MARIADB_VERSION:-(?<currentValue>[^}\\s]+)\\}"
+        "image:[ \\t]+(?<depName>[^:\\s]+):\\$\\{(?:MARIADB|CLAMAV|MEMCACHED|OPENSEARCH|ELASTICSEARCH)_VERSION:-(?<currentValue>[^}\\s]+)\\}"
       ],
-      "depNameTemplate": "mariadb",
       "datasourceTemplate": "docker",
       "versioningTemplate": "docker"
     }
@@ -142,6 +141,26 @@
         "docker"
       ],
       "matchPackageNames": [
+        "clamav/clamav-debian"
+      ],
+      "allowedVersions": "/^\\d+\\.\\d+\\.\\d+$/",
+      "groupName": "ClamAV"
+    },
+    {
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "memcached"
+      ],
+      "allowedVersions": "/^\\d+\\.\\d+\\.\\d+-alpine$/",
+      "groupName": "Memcached Alpine"
+    },
+    {
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
         "mediawiki"
       ],
       "allowedVersions": "/^1\\.46(?:\\.\\d+)?$/",
@@ -169,6 +188,7 @@
       ],
       "allowedVersions": "/^v1\\.3\\.\\d+-\\d+$/",
       "versioning": "regex:^v(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-(?<build>\\d+)$",
+      "minimumReleaseAgeBehaviour": "timestamp-optional",
       "groupName": "CirrusSearch OpenSearch"
     },
     {
