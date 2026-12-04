@@ -86,9 +86,13 @@ class DependencyConfigTests(unittest.TestCase):
         }
         example = (ROOT / ".env.example").read_text()
         defaults = {
-            variable: re.search(rf"^{variable}=(\S+)$", example, re.MULTILINE)[1]
+            variable: re.search(rf"^#[ \t]*{variable}=(\S+)$", example, re.MULTILINE)[1]
             for variable in images
         }
+        for variable in (*images, "MW_VERSION", "MEMCACHEPHP_VERSION"):
+            with self.subTest(variable=variable):
+                self.assertRegex(example, rf"(?m)^#[ \t]+{variable}=")
+                self.assertNotRegex(example, rf"(?m)^{variable}=")
         expected = Counter(
             (package, defaults[variable]) for variable, (package, _) in images.items()
         )

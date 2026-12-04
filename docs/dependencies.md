@@ -42,6 +42,9 @@ compatibility ranges are not proposed until the range is changed deliberately.
 Do not interpret a quiet dashboard as proof that every upstream major is allowed.
 Values set in a local `.env` take precedence over the tested Compose defaults.
 Leave a service's version variable unset to follow the default from the checkout.
+The `.env.example` image versions are commented by default. Keep the
+`# renovate:` annotations so Renovate can identify the image for each
+third-party version and update its example value in the same PR.
 
 Version tags can still receive replacement digests from their publishers.
 Image refreshes and [Trivy gates](ci.md#vulnerability-evidence-and-gate) remain necessary. Dependabot

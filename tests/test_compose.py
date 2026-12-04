@@ -143,6 +143,31 @@ class ComposeTests(unittest.TestCase):
         self.assertNotIn("build", implicit["services"]["mediawiki"])
         self.assertNotIn("build", implicit["services"]["memcachephp"])
 
+    def test_example_image_versions_are_optional_compose_overrides(self):
+        files = STACKS["production"]
+        profiles = ("clamav", "elasticsearch")
+        with tempfile.TemporaryDirectory() as temporary:
+            fixture = Path(temporary) / "compose.env"
+            fixture.write_text("")
+            defaults = resolve(files, profiles, env_file=fixture)["services"]
+            example = self.configurations[("production", profiles)]["services"]
+            self.assertEqual(
+                {name: service["image"] for name, service in example.items()},
+                {name: service["image"] for name, service in defaults.items()},
+            )
+            fixture.write_text(
+                re.sub(
+                    r"^# ELASTICSEARCH_VERSION=\S+$",
+                    "ELASTICSEARCH_VERSION=8.19.1",
+                    (ROOT / ".env.example").read_text(),
+                    flags=re.MULTILINE,
+                )
+            )
+            overridden = resolve(files, profiles, env_file=fixture)["services"]["elasticsearch"]
+        self.assertEqual(
+            overridden["image"], "docker.elastic.co/elasticsearch/elasticsearch:8.19.1"
+        )
+
     def test_default_env_discovery_switches_builds_and_keeps_project_identity(self):
         with tempfile.TemporaryDirectory() as temporary:
             directory = Path(temporary)

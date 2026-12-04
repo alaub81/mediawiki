@@ -170,14 +170,14 @@ these values different. For a new wiki, generate a fourth value later for
 `MW_ADMIN_PASS` in the ignored `.env.setup`. Keep existing credentials and volumes
 when upgrading; changing an environment file does not change stored DB accounts.
 The public templates keep optional ClamAV/Wanda services and automatic schema
-updates disabled until you intentionally enable them. Review the public wiki URL
-and use the image tags from `.env.example`.
+updates disabled until you intentionally enable them. Review the public wiki URL.
+The image versions in `.env.example` are optional. In your local `.env`,
+uncomment a version to override the corresponding default from `compose.yml`.
 
 Example:
 
 ```dotenv
 PROJECT_NAME=lhwiki
-MW_VERSION=1.46
 MW_HTTP_PORT=8080
 MW_SERVER_URL=http://localhost:8080
 MW_AUTO_UPDATE=false
@@ -621,7 +621,6 @@ COMPOSE_PROFILES=elasticsearch
 MW_WANDA_ENABLED=true
 MW_WANDA_OPENAI_API_key=replace-with-your-own-api-key
 MW_ELASTICSEARCH_URL=http://elasticsearch:9200
-ELASTICSEARCH_VERSION=8.19.21
 ELASTICSEARCH_HEAP_MIN=512m
 ELASTICSEARCH_HEAP_MAX=512m
 ```

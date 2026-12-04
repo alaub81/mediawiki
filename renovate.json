@@ -70,12 +70,12 @@
     },
     {
       "customType": "regex",
-      "description": "Track Docker versions in the public environment templates",
+      "description": "Track active and commented Docker versions in the public environment templates",
       "managerFilePatterns": [
         "/^\\.env\\.(example|secrets)$/"
       ],
       "matchStrings": [
-        "# renovate: datasource=docker depName=(?<depName>[^\\s]+)\\n[A-Z_]+_VERSION=(?<currentValue>[^\\s]+)"
+        "# renovate: datasource=docker depName=(?<depName>[^\\s]+)\\r?\\n(?:#[ \\t]*)?[A-Z_]+_VERSION=(?<currentValue>[^\\s]+)"
       ],
       "datasourceTemplate": "docker",
       "versioningTemplate": "docker"
