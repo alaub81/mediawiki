@@ -6,7 +6,7 @@ set -euo pipefail
 # shellcheck source=/dev/null
 [ -f .env.ci ] && { set -a; . ./.env.ci; set +a; }
 for _ in $(seq 1 30); do
-  if curl -fsS "http://localhost:${MW_HTTP_PORT:-8080}/api.php?action=query&meta=siteinfo&format=json" | grep -q '"query"'; then
+  if curl -fsS "http://localhost:${MW_HTTP_PORT:-8080}/api.php?action=query&meta=siteinfo&format=json" | grep '"query"' >/dev/null; then
     echo "MediaWiki API OK"; exit 0
   fi
   sleep 3

@@ -13,7 +13,7 @@ if [ -z "$E2E_EXPECT_EXTENSIONS" ]; then
 fi
 fail=0
 for ext in $E2E_EXPECT_EXTENSIONS; do
-  if echo "$JSON" | grep -q "\"name\":\"$ext\""; then
+  if grep -Fq "\"name\":\"$ext\"" <<< "$JSON"; then
     echo "✓ $ext"
   else
     echo "::error::Extension not loaded: $ext"

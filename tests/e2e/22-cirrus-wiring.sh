@@ -27,7 +27,7 @@ echo "✓ cirrus-config-dump is reachable"
 
 # 3) Optional morelike smoke test; failure is not critical
 if curl -fsS "${BASE}/api.php?action=query&list=search&srsearch=morelike:Hauptseite&srlimit=3&format=json" \
-    | grep -q '"search":\[' ; then
+    | grep '"search":\[' >/dev/null; then
   echo "✓ morelike returns JSON"
 else
   echo "::warning::morelike returned no matches (index may still be building); this is diagnostic only"

@@ -96,7 +96,7 @@ echo "$RESP" | jq '.' || true
 
 # 6) Assert: MediaWiki returns an error mentioning virus/EICAR
 if echo "$RESP" | jq -e '.error' >/dev/null; then
-  if echo "$RESP" | jq -r '.error.code,.error.info' | grep -Eiq '(virus|eicar)'; then
+  if jq -r '.error.code,.error.info' <<< "$RESP" | grep -Ei '(virus|eicar)' >/dev/null; then
     echo "✓ PASS: antivirus blocked the upload"
   else
     echo "::error::Upload was blocked, but not due to antivirus"

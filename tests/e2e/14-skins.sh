@@ -44,7 +44,7 @@ API_CODES="$(
 fail=0
 while IFS= read -r need; do
   [ -z "$need" ] && continue
-  if printf '%s\n' "$API_CODES" | grep -qx "$need"; then
+  if grep -qx "$need" <<< "$API_CODES"; then
     echo "✓ skin loaded: $need"
   else
     echo "::error::skin not loaded: $need"
