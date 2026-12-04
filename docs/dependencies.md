@@ -32,7 +32,7 @@ and [Renovate scheduling documentation](https://docs.renovatebot.com/key-concept
 | MediaWiki | Remains on the tested `1.46` line; moving to another line requires a compatibility review and a configuration change. |
 | MariaDB | Renovate reads the numeric tags published with the official `lts` alias. The tag catalog has no release timestamps, so the three-day release delay does not apply to this lookup. |
 | CirrusSearch OpenSearch | Remains on Wikimedia's `v1.3.x-build` images. Releases without a registry timestamp can enter review without the three-day delay. |
-| Wanda Elasticsearch | Remains on `8.19.x`; review Wanda compatibility before changing that range. |
+| Wanda Elasticsearch | Remains on `8.19.x`. Releases without a registry timestamp can enter review without the three-day delay. |
 | ClamAV and Memcached | Track numbered Debian ClamAV images and numbered Memcached Alpine images. |
 | Published project images | This repository's own image references are excluded from Renovate to avoid release/update loops. Update their release line deliberately. |
 

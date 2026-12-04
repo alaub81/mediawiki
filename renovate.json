@@ -199,6 +199,7 @@
         "docker.elastic.co/elasticsearch/elasticsearch"
       ],
       "allowedVersions": "/^8\\.19\\.\\d+$/",
+      "minimumReleaseAgeBehaviour": "timestamp-optional",
       "groupName": "Elasticsearch for Wanda"
     },
     {
