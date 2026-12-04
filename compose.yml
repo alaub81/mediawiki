@@ -209,7 +209,7 @@ services:
       backend-nw:
 
   elasticsearch:
-    image: docker.elastic.co/elasticsearch/elasticsearch:${ELASTICSEARCH_VERSION:-8.19.21}
+    image: docker.elastic.co/elasticsearch/elasticsearch:${ELASTICSEARCH_VERSION:-8.19.26}
     restart: unless-stopped
     profiles: ["elasticsearch"]
     environment:
