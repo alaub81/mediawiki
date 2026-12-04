@@ -1,4 +1,4 @@
-FROM mediawiki:1.46.3
+FROM mediawiki:1.46.4
 ENV DEBIAN_FRONTEND=noninteractive
 
 ENV MW_INSTALL_EXTENSIONS="Lockdown Description2 RelatedArticles MobileFrontend CirrusSearch Elastica HitCounters TopTenPages \
@@ -90,9 +90,9 @@ RUN set -eux; \
   for ext in $MW_INSTALL_EXTENSIONS; do \
     url="https://github.com/wikimedia/mediawiki-extensions-${ext}.git"; \
     if [ "$ext" = "ExternalData" ]; then \
-      # Pin ExternalData 3.7.1 including the CVE-2026-132734 security fix.
+      # Pin ExternalData 3.7.2 including the CVE-2026-132734 security fix.
       clone_fixed_commit "$url" "/var/www/html/extensions/$ext" \
-                         "33f353579dde7928dc2de024934363819ecff6f5" "master"; \
+                         "579dd1565a71afbb2fab3f003a60eaa1af673600" "master"; \
     else \
       clone_with_fallback "$url" "/var/www/html/extensions/$ext"; \
     fi; \
@@ -115,13 +115,13 @@ RUN set -eux; \
   #                    "$COMMIT" "$BRANCH"; \
   # Pin Wanda 3.1.0 including the API endpoint override/secret leak security fix.
   BRANCH="master"; \
-  COMMIT="ad8876cb2fa3f7d55e9098235e871700dc32ac4a"; \
+  COMMIT="9babb695d0402826adbce1043ed04b4210e54d96"; \
   clone_fixed_commit "https://github.com/wikimedia/mediawiki-extensions-Wanda.git" \
                      "/var/www/html/extensions/Wanda" \
                      "$COMMIT" "$BRANCH"; \
   BRANCH="main"; \
   # COMMIT="30c4dd5da467f9ae9dd52fb3df0dad9712ef5445"; \
-  COMMIT="c526ee467fa230dae6e140b9251c51850693619d"; \
+  COMMIT="f01cd129b6765a95755c159cf56f1f0c80a4945b"; \
   clone_fixed_commit "https://github.com/miraheze/RottenLinks.git" \
                      "/var/www/html/extensions/RottenLinks" \
                      "$COMMIT" "$BRANCH"; \
@@ -134,7 +134,7 @@ RUN set -eux; \
 # Download Supercronic for the target architecture
 ARG TARGETARCH
 RUN curl -fsSLo /usr/local/bin/supercronic \
-  "https://github.com/aptible/supercronic/releases/download/v0.2.51/supercronic-linux-${TARGETARCH}" \
+  "https://github.com/aptible/supercronic/releases/download/v0.2.52/supercronic-linux-${TARGETARCH}" \
   && chmod +x /usr/local/bin/supercronic
 
 COPY --chmod=0755 mediawiki-entrypoint.sh /usr/local/bin/mediawiki-entrypoint.sh
@@ -165,9 +165,6 @@ COPY patches/wanda-utf8-truncation.patch /tmp/wanda-utf8-truncation.patch
 # Backport semantic snippet escaping while retaining CirrusSearch REL1_46.
 COPY patches/cirrussearch-semantic-escaping.patch /tmp/cirrussearch-semantic-escaping.patch
 
-# Wikimedia REL1_46 passkey login fix (T445618).
-COPY patches/oathauth-userhandle.patch /tmp/oathauth-userhandle.patch
-
 RUN set -eux; \
     apt-get update; \
     apt-get install -y --no-install-recommends patch; \
@@ -188,15 +185,9 @@ RUN set -eux; \
     apply_patch /tmp/relatedarticles-private-wiki.patch; \
     apply_patch /tmp/wanda-utf8-truncation.patch; \
     apply_patch /tmp/cirrussearch-semantic-escaping.patch; \
-    apply_patch /tmp/oathauth-userhandle.patch; \
     apt-get purge -y --auto-remove patch; \
     apt-get clean; \
     rm -rf /var/lib/apt/lists/*
-
-# MediaWiki 1.46.3 tarball workaround (Wikimedia T445593).
-RUN --mount=type=bind,source=fix-parsoid.sh,target=/tmp/fix-parsoid.sh \
-    --mount=type=bind,source=patches/parsoid-vendor-metadata.patch,target=/tmp/parsoid-vendor-metadata.patch \
-    sh /tmp/fix-parsoid.sh
 
 ENTRYPOINT ["/usr/local/bin/mediawiki-entrypoint.sh"]
 CMD ["apache2-foreground"]

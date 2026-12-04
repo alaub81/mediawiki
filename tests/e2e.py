@@ -83,6 +83,7 @@ def main():
                 print(f"==> {step.stem}", flush=True)
                 run("bash", str(step))
             memcachephp = config["services"]["memcachephp"]["image"]
+            environment["MEMCACHED_TEST_IMAGE"] = config["services"]["memcached"]["image"]
             run("bash", str(ROOT / "tests/integration-check.sh"), "--image", memcachephp)
         finally:
             for name, arguments in (

@@ -58,9 +58,9 @@ extension name is **DynamicPageList**. It is one extension, not two.
 
 The build downloads these extensions from the public Wikimedia GitHub mirrors
 (`wikimedia/mediawiki-extensions-<name>`), except RottenLinks, which uses its
-Miraheze GitHub repository. ExternalData (3.7.1, including CVE-2026-132734),
-Wanda (3.1.0, including the API endpoint override/secret leak fix) and RottenLinks
-use explicit commit pins.
+Miraheze GitHub repository. ExternalData (3.7.2, including CVE-2026-132734),
+Wanda (3.1.0, including the API endpoint override/secret leak fix) and
+RottenLinks (2.3.0) use explicit commit pins.
 Existing Wanda configurations must use `$wgWandaSearchEngineUrl` instead of
 `$wgWandaLLMElasticsearchUrl` with Wanda 3.1.0; the setup script and example
 settings use the new name.
@@ -170,7 +170,8 @@ these values different. For a new wiki, generate a fourth value later for
 `MW_ADMIN_PASS` in the ignored `.env.setup`. Keep existing credentials and volumes
 when upgrading; changing an environment file does not change stored DB accounts.
 The public templates keep optional ClamAV/Wanda services and automatic schema
-updates disabled until you intentionally enable them. Review the public wiki URL.
+updates disabled until you intentionally enable them. Review the public wiki URL
+and use the image tags from `.env.example`.
 
 Example:
 
@@ -181,18 +182,15 @@ MW_HTTP_PORT=8080
 MW_SERVER_URL=http://localhost:8080
 MW_AUTO_UPDATE=false
 
-MARIADB_VERSION=12.3
 MARIADB_ROOT_PASSWORD=change-this-root-password
 MARIADB_DATABASE=wikidb
 MARIADB_USER=wikiuser
 MARIADB_PASSWORD=change-this-database-password
 
-OPENSEARCH_VERSION=v1.3.20-12
 MW_OPENSEARCH_URL=http://opensearch:9200
 OPENSEARCH_HEAP_MIN=512m
 OPENSEARCH_HEAP_MAX=512m
 
-MEMCACHED_VERSION=alpine
 MEMCACHED_CACHE_MB=32
 
 TZ=Europe/Berlin
@@ -646,7 +644,6 @@ docker compose exec -T -u www-data mediawiki \
 Example configuration:
 
 ```dotenv
-MEMCACHED_VERSION=alpine
 MEMCACHED_CACHE_MB=32
 MW_MEMCACHED_SERVERS=memcached:11211
 MEMCACHEPHP_SERVERS=${MW_MEMCACHED_SERVERS}

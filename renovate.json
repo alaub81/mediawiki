@@ -31,6 +31,16 @@
     ".test-reports/**",
     "secrets/**"
   ],
+  "customDatasources": {
+    "mariadb-lts": {
+      "defaultRegistryUrlTemplate": "https://raw.githubusercontent.com/docker-library/official-images/master/library/mariadb",
+      "format": "plain",
+      "transformTemplates": [
+        "{ \"tags\": [releases.version[$contains($, /^Tags: /) and 'lts' in $split($substringAfter($, 'Tags: '), ', ')].$split($substringAfter($, 'Tags: '), ', ')] }",
+        "{ \"releases\": [tags[$contains($, /^\\d+\\.\\d+(?:\\.\\d+)?$/)].{ \"version\": $ }] }"
+      ]
+    }
+  },
   "customManagers": [
     {
       "customType": "regex",
@@ -66,6 +76,18 @@
       ],
       "matchStrings": [
         "# renovate: datasource=docker depName=(?<depName>[^\\s]+)\\n[A-Z_]+_VERSION=(?<currentValue>[^\\s]+)"
+      ],
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "description": "Track version variables with Docker image fallback tags in both Compose files",
+      "managerFilePatterns": [
+        "/^compose(?:\\.setup)?\\.yml$/"
+      ],
+      "matchStrings": [
+        "image:[ \\t]+(?<depName>[^:\\s]+):\\$\\{(?:MARIADB|CLAMAV|MEMCACHED|OPENSEARCH|ELASTICSEARCH)_VERSION:-(?<currentValue>[^}\\s]+)\\}"
       ],
       "datasourceTemplate": "docker",
       "versioningTemplate": "docker"
@@ -119,10 +141,43 @@
         "docker"
       ],
       "matchPackageNames": [
+        "clamav/clamav-debian"
+      ],
+      "allowedVersions": "/^\\d+\\.\\d+\\.\\d+$/",
+      "groupName": "ClamAV"
+    },
+    {
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "memcached"
+      ],
+      "allowedVersions": "/^\\d+\\.\\d+\\.\\d+-alpine$/",
+      "groupName": "Memcached Alpine"
+    },
+    {
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
         "mediawiki"
       ],
       "allowedVersions": "/^1\\.46(?:\\.\\d+)?$/",
       "groupName": "MediaWiki release line"
+    },
+    {
+      "description": "Use only Docker Official Image tags published alongside the MariaDB lts alias",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "mariadb"
+      ],
+      "overrideDatasource": "custom.mariadb-lts",
+      "versioning": "docker",
+      "minimumReleaseAgeBehaviour": "timestamp-optional",
+      "groupName": "MariaDB LTS"
     },
     {
       "matchDatasources": [
@@ -133,6 +188,7 @@
       ],
       "allowedVersions": "/^v1\\.3\\.\\d+-\\d+$/",
       "versioning": "regex:^v(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-(?<build>\\d+)$",
+      "minimumReleaseAgeBehaviour": "timestamp-optional",
       "groupName": "CirrusSearch OpenSearch"
     },
     {
@@ -143,6 +199,7 @@
         "docker.elastic.co/elasticsearch/elasticsearch"
       ],
       "allowedVersions": "/^8\\.19\\.\\d+$/",
+      "minimumReleaseAgeBehaviour": "timestamp-optional",
       "groupName": "Elasticsearch for Wanda"
     },
     {
@@ -158,6 +215,9 @@
     {
       "matchUpdateTypes": [
         "major"
+      ],
+      "matchPackageNames": [
+        "!mariadb"
       ],
       "automerge": false,
       "groupName": null

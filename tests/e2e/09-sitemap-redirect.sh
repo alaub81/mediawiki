@@ -14,7 +14,7 @@ echo "[e2e] Expect: ${BASE}/sitemap.xml redirects (301) and final target returns
 ok=0
 for _ in $(seq 1 40); do
   # 1) Is the MediaWiki API reachable?
-  if ! curl -fsS "${BASE%/}/api.php?action=query&meta=siteinfo&format=json" | grep -q '"query"'; then
+  if ! curl -fsS "${BASE%/}/api.php?action=query&meta=siteinfo&format=json" | grep '"query"' >/dev/null; then
     sleep 3; continue
   fi
 

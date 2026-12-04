@@ -24,7 +24,7 @@ fail=0
 for ext in $E2E_EXPECT_EXTENSIONS; do
   [ -z "$ext" ] && continue
   want="$(norm "$ext")"
-  if printf '%s\n' "$API_NORM" | grep -qx "$want"; then
+  if grep -qx "$want" <<< "$API_NORM"; then
     echo "✓ $ext"
   else
     echo "::error::Extension not loaded (by name): $ext"

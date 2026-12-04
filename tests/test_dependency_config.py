@@ -9,6 +9,7 @@ import unittest
 import yaml
 
 from change_plan import IMAGES, ci_plan
+from stack import resolve as resolve_stack
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = json.loads((ROOT / "renovate.json").read_text())
@@ -69,27 +70,45 @@ class DependencyConfigTests(unittest.TestCase):
         self.assertEqual([match["currentValue"] for match in extract(manager, content)], versions)
         self.assertIn("supercronic-linux-${TARGETARCH}", content)
 
-    def test_public_environment_versions_match_compose_defaults(self):
-        names = {
-            "MARIADB_VERSION": "mariadb",
-            "OPENSEARCH_VERSION": "docker-registry.wikimedia.org/repos/search-platform/cirrussearch-opensearch-image",
-            "ELASTICSEARCH_VERSION": "docker.elastic.co/elasticsearch/elasticsearch",
+    def test_service_image_tags_match_in_templates_compose_and_ci(self):
+        images = {
+            "MARIADB_VERSION": ("mariadb", "database"),
+            "CLAMAV_VERSION": ("clamav/clamav-debian", "clamav"),
+            "MEMCACHED_VERSION": ("memcached", "memcached"),
+            "OPENSEARCH_VERSION": (
+                "docker-registry.wikimedia.org/repos/search-platform/cirrussearch-opensearch-image",
+                "opensearch",
+            ),
+            "ELASTICSEARCH_VERSION": (
+                "docker.elastic.co/elasticsearch/elasticsearch",
+                "elasticsearch",
+            ),
         }
-        for path in (".env.example", ".env.secrets"):
-            content = (ROOT / path).read_text()
-            manager = manager_for(path)
-            expected = Counter()
-            for variable, package in names.items():
-                value = re.search(rf"^{variable}=(\S+)$", content, re.MULTILINE)[1]
-                expected[(package, value)] += 1
-                # The dev overlay inherits service versions from the common base.
-                for compose in ("compose.yml", "compose.setup.yml"):
-                    with self.subTest(template=path, variable=variable, compose=compose):
-                        self.assertIn(f"${{{variable}:-{value}}}", (ROOT / compose).read_text())
-            self.assertEqual(
-                Counter((m["depName"], m["currentValue"]) for m in extract(manager, content)),
-                expected,
-            )
+        example = (ROOT / ".env.example").read_text()
+        defaults = {
+            variable: re.search(rf"^{variable}=(\S+)$", example, re.MULTILINE)[1]
+            for variable in images
+        }
+        expected = Counter(
+            (package, defaults[variable]) for variable, (package, _) in images.items()
+        )
+        compose_files = ("compose.yml", "compose.setup.yml")
+        for path in (".env.example", ".env.secrets", *compose_files):
+            with self.subTest(path=path):
+                content = (ROOT / path).read_text()
+                extracted = extract(manager_for(path), content)
+                self.assertEqual(
+                    Counter((entry["depName"], entry["currentValue"]) for entry in extracted),
+                    expected,
+                )
+        services = resolve_stack()["services"]
+        for variable, (package, service) in images.items():
+            with self.subTest(variable=variable):
+                self.assertEqual(services[service]["image"], f"{package}:{defaults[variable]}")
+        plan = ci_plan(list(compose_files))
+        self.assertTrue(plan["tests"])
+        self.assertTrue(plan["runtime"])
+        self.assertEqual(plan["build"], list(IMAGES))
 
     def test_supercronic_update_requires_runtime_checks(self):
         plan = ci_plan(["resources/mediawiki/Dockerfile"])
@@ -102,6 +121,8 @@ class DependencyConfigTests(unittest.TestCase):
         cases = {
             "ubuntu": (["24.04"], ["22.04", "26.04", "latest"]),
             "mediawiki": (["1.46", "1.46.99"], ["1.45", "1.47", "2.0.0"]),
+            "clamav/clamav-debian": (["1.5.5"], ["1.5.5_base", "1.6.0-rc", "stable"]),
+            "memcached": (["1.6.45-alpine"], ["1.6.45", "1.6.45-alpine3.24", "alpine"]),
             "docker-registry.wikimedia.org/repos/search-platform/cirrussearch-opensearch-image": (
                 ["v1.3.20-12", "v1.3.99-123"],
                 ["v2.0.0-1", "v1.4.0-1", "latest"],

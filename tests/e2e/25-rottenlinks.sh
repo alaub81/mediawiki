@@ -23,7 +23,7 @@ rl_url="$base/wiki/Spezial:RottenLinks"
 ok=0
 for _ in $(seq 1 10); do
   body="$(curl -fsSL "$rl_url" || true)"
-  if printf '%s' "$body" | grep -Fq "$E2E_BAD_URL"; then
+  if grep -Fq -- "$E2E_BAD_URL" <<< "$body"; then
     echo "[e2e] OK — RottenLinks lists $E2E_BAD_URL"
     ok=1; break
   fi
