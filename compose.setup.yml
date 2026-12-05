@@ -141,7 +141,7 @@ services:
       app-nw:
 
   memcached:
-    image: memcached:${MEMCACHED_VERSION:-1.6.45-alpine}
+    image: memcached:${MEMCACHED_VERSION:-1.6.46-alpine}
     restart: unless-stopped
     command: ["-m", "${MEMCACHED_CACHE_MB:-16}"]
     environment:
