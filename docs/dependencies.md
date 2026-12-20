@@ -26,6 +26,7 @@ and [Renovate scheduling documentation](https://docs.renovatebot.com/key-concept
 | GitHub Ubuntu runners | Stay on `24.04` while pinned Actionlint 1.7.12 lacks Ubuntu 26.04 label support. Review the range with the next Actionlint release. |
 | Python lint tools | `tests/requirements-lint.txt`; minor/patch updates grouped. |
 | Native check tools | `lint-tools.json`; each release asset's version and SHA-256 updated together through `github-release-attachments`. |
+| MediaWiki extensions | All 16 commits in `resources/mediawiki/extensions.lock`; `git-refs` tracks the named branch and updates only its digest. Separate PRs, manual merge, full stack CI on both architectures. |
 | Supercronic | Download URL in `resources/mediawiki/Dockerfile`; covers both target architectures. |
 | Base images | Renovate reads the Dockerfile `FROM` references. |
 | Compose service images | Each dependency PR updates the fallback in `compose.yml` and `compose.setup.yml` and the matching values in `.env.example` and `.env.secrets`. CI checks all four declarations and runs the stack on amd64 and arm64 using the same Compose defaults. |
@@ -50,8 +51,26 @@ Version tags can still receive replacement digests from their publishers.
 Image refreshes and [Trivy gates](ci.md#vulnerability-evidence-and-gate) remain necessary. Dependabot
 also cannot repair every package vulnerability inside a container image; its
 security coverage depends on supported ecosystems and available dependency alerts.
-Extension branches and commits cloned by the Dockerfile still need a separate
-compatibility review; they are not covered by the new regex managers.
+Extension commits are pinned in `resources/mediawiki/extensions.lock`. Each row
+contains the extension directory, repository URL, tracked branch and full commit
+SHA. The Dockerfile retains it at `/usr/local/share/mediawiki-extensions.lock` in the
+image and fails if a requested extension has no pin.
+Keep the 13 release-branch extensions on `REL1_46` until a deliberate MediaWiki
+compatibility review. ExternalData and Wanda track `master`; RottenLinks tracks
+`main`. Renovate updates the commit digest on that same branch, without switching
+release lines. The manifest is inside the MediaWiki build context, so a digest
+change invalidates the clone layer and triggers the full amd64/arm64 stack CI.
+
+The `git-refs` datasource has no release timestamps, so extension commits use
+`minimumReleaseAgeBehaviour: timestamp-optional` and do not wait three days.
+The Monday window and concurrent-PR limit still apply. Extension updates require
+manual merging. Review functional changes and upstream compatibility even when
+the extension's displayed version is unchanged. The build checks the RelatedArticles,
+Wanda and CirrusSearch patches: conflicts fail the build, while corrections already
+present upstream produce the existing redundant-patch warning.
+
+These Git pins do not provide Dependabot security-alert coverage for extension
+source. Review upstream security notices as well as Renovate commit PRs.
 
 ## Automerge
 

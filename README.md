@@ -58,17 +58,18 @@ extension name is **DynamicPageList**. It is one extension, not two.
 
 The build downloads these extensions from the public Wikimedia GitHub mirrors
 (`wikimedia/mediawiki-extensions-<name>`), except RottenLinks, which uses its
-Miraheze GitHub repository. ExternalData (3.7.2, including CVE-2026-132734),
-Wanda (3.1.0, including the API endpoint override/secret leak fix) and
-RottenLinks (2.3.0) use explicit commit pins.
+Miraheze GitHub repository. All 16 use explicit commit pins from
+[`resources/mediawiki/extensions.lock`](resources/mediawiki/extensions.lock).
+Renovate tracks changes on each entry's named branch and proposes commit updates
+as separate PRs. Thirteen extensions follow `REL1_46`; ExternalData and Wanda
+follow `master`, and RottenLinks follows `main`. Extension builds never silently
+fall back to another branch. Updating a pin invalidates the Docker clone layer.
+ExternalData is pinned to 3.7.3, Wanda to the reviewed 3.1.0 commit including the
+API endpoint override/secret leak fix, and RottenLinks to the reviewed 2.3.0 commit.
 Existing Wanda configurations must use `$wgWandaSearchEngineUrl` instead of
 `$wgWandaLLMElasticsearchUrl` with Wanda 3.1.0; the setup script and example
-settings use the new name.
-These clones do not require Gerrit access.
-Other clones prefer the matching `REL1_46` branch but currently fall back to
-`main` or the default HEAD if it is absent. Check build logs and compatibility;
-the fallback does not guarantee a matching release branch. See the
-[extension-version backlog](notices_and_todos.md).
+settings use the new name. These clones do not require Gerrit access.
+See [dependency updates](docs/dependencies.md) for the update policy.
 
 CirrusSearch stays on `REL1_46`. The image applies a local backport of upstream
 commit `fe24bd12cb4ebe8870198d47931bfe53028fae14` to escape raw semantic search

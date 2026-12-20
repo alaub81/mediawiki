@@ -26,6 +26,8 @@ RUN apt-get update \
   && a2enmod headers proxy proxy_http \
   && a2enconf mediawiki-rewrites memcachephp-proxy
 
+COPY extensions.lock /usr/local/share/mediawiki-extensions.lock
+
 RUN set -eux; \
   BR="${MW_BRANCH:-REL${MEDIAWIKI_MAJOR_VERSION%%.*}_${MEDIAWIKI_MAJOR_VERSION#*.}}"; \
   echo "Using MW_BRANCH=$BR"; \
@@ -86,45 +88,26 @@ RUN set -eux; \
     echo "✓ checked out $commit into $dest"; \
   }; \
   # Use Wikimedia GitHub mirrors so CI builds do not require Gerrit access.
-  # Extensions
-  for ext in $MW_INSTALL_EXTENSIONS; do \
-    url="https://github.com/wikimedia/mediawiki-extensions-${ext}.git"; \
-    if [ "$ext" = "ExternalData" ]; then \
-      # Pin ExternalData 3.7.2 including the CVE-2026-132734 security fix.
-      clone_fixed_commit "$url" "/var/www/html/extensions/$ext" \
-                         "579dd1565a71afbb2fab3f003a60eaa1af673600" "master"; \
-    else \
-      clone_with_fallback "$url" "/var/www/html/extensions/$ext"; \
-    fi; \
+  # Every requested extension must have an explicit, Renovate-managed pin.
+  clone_extension() { \
+    name="$1"; \
+    while read -r extension url branch commit; do \
+      if [ "$extension" = "$name" ]; then \
+        clone_fixed_commit "$url" "/var/www/html/extensions/$name" "$commit" "$branch"; \
+        return; \
+      fi; \
+    done < /usr/local/share/mediawiki-extensions.lock; \
+    echo "ERROR: no extension pin for $name" >&2; \
+    return 1; \
+  }; \
+  for ext in $MW_INSTALL_EXTENSIONS Wanda RottenLinks; do \
+    clone_extension "$ext"; \
   done; \
-  # Skins
+  # Skins remain optional and are separate from the extension manifest.
   for skin in $MW_INSTALL_SKINS; do \
     url="https://github.com/wikimedia/mediawiki-skins-${skin}.git"; \
     clone_with_fallback "$url" "/var/www/html/skins/$skin"; \
   done; \
-  # Special Stuff
-  # BRANCH="master"; \
-  # COMMIT="335edadddb7a438e0e4698e9103d5efd4c46f9d8" ; \
-  # clone_fixed_commit "https://github.com/wikimedia/mediawiki-extensions-WikiCategoryTagCloud.git" \
-  #                    "/var/www/html/extensions/WikiCategoryTagCloud" \
-  #                    "$COMMIT" "$BRANCH"; \
-  # BRANCH="master"; \
-  # COMMIT="e02209dddb79a5f8fc0e7cdb1438ff8ee928a2ee"; \
-  # clone_fixed_commit "https://github.com/wikimedia/mediawiki-extensions-CookieConsent.git" \
-  #                    "/var/www/html/extensions/CookieConsent" \
-  #                    "$COMMIT" "$BRANCH"; \
-  # Pin Wanda 3.1.0 including the API endpoint override/secret leak security fix.
-  BRANCH="master"; \
-  COMMIT="9babb695d0402826adbce1043ed04b4210e54d96"; \
-  clone_fixed_commit "https://github.com/wikimedia/mediawiki-extensions-Wanda.git" \
-                     "/var/www/html/extensions/Wanda" \
-                     "$COMMIT" "$BRANCH"; \
-  BRANCH="main"; \
-  # COMMIT="30c4dd5da467f9ae9dd52fb3df0dad9712ef5445"; \
-  COMMIT="f01cd129b6765a95755c159cf56f1f0c80a4945b"; \
-  clone_fixed_commit "https://github.com/miraheze/RottenLinks.git" \
-                     "/var/www/html/extensions/RottenLinks" \
-                     "$COMMIT" "$BRANCH"; \
   # cleanup and rights
   find /var/www/html/extensions -name .git -type d -prune -exec rm -rf {} +; \
   find /var/www/html/skins -name .git -type d -prune -exec rm -rf {} +; \

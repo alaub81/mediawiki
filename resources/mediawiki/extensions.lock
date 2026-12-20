@@ -1,0 +1,17 @@
+# Extension repository tracked-branch pinned-commit
+Lockdown https://github.com/wikimedia/mediawiki-extensions-Lockdown REL1_46 1207df2394a10e781f5e99f90ca529e065a3d031
+Description2 https://github.com/wikimedia/mediawiki-extensions-Description2 REL1_46 1adca5f52a13f3d2e11b531445715098e0cf337d
+RelatedArticles https://github.com/wikimedia/mediawiki-extensions-RelatedArticles REL1_46 db33e0dc32b9362078e35135900c2de7bb76e37f
+MobileFrontend https://github.com/wikimedia/mediawiki-extensions-MobileFrontend REL1_46 35074424376ca6cb38bfbea4de8d39c8ede42375
+CirrusSearch https://github.com/wikimedia/mediawiki-extensions-CirrusSearch REL1_46 e785526226f61eea13eec1dadb78262d3ac7c20b
+Elastica https://github.com/wikimedia/mediawiki-extensions-Elastica REL1_46 b6a51220abf293a956a94685d55a7ad03652ca27
+HitCounters https://github.com/wikimedia/mediawiki-extensions-HitCounters REL1_46 1c0581be63eb9b7799ab7aaa7954cb4a5ba85a35
+TopTenPages https://github.com/wikimedia/mediawiki-extensions-TopTenPages REL1_46 1ea1b9f395d1db21ef2e8c2492355647c17863e6
+intersection https://github.com/wikimedia/mediawiki-extensions-intersection REL1_46 1330d08bb932b8b913978d381ad6951dfd64c5c9
+WikiSEO https://github.com/wikimedia/mediawiki-extensions-WikiSEO REL1_46 f9ed2363aea51f80695a3cd48458129c4d5f8c8d
+WandaScore https://github.com/wikimedia/mediawiki-extensions-WandaScore REL1_46 00a251d8ce3e114d2d5b30b449be03227a924828
+WikiCategoryTagCloud https://github.com/wikimedia/mediawiki-extensions-WikiCategoryTagCloud REL1_46 d27afe6dca0cab0c819accf5d49e7a68965b25b3
+CookieConsent https://github.com/wikimedia/mediawiki-extensions-CookieConsent REL1_46 98b8e5264d168fbbd016d1ade969882a0121dd3d
+ExternalData https://github.com/wikimedia/mediawiki-extensions-ExternalData master 73ed9e270006d780eb1f65643e0d7f1541a81ed6
+Wanda https://github.com/wikimedia/mediawiki-extensions-Wanda master 9babb695d0402826adbce1043ed04b4210e54d96
+RottenLinks https://github.com/miraheze/RottenLinks main f01cd129b6765a95755c159cf56f1f0c80a4945b

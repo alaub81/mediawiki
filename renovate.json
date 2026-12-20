@@ -91,6 +91,18 @@
       ],
       "datasourceTemplate": "docker",
       "versioningTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "description": "Track each MediaWiki extension branch by its pinned commit",
+      "managerFilePatterns": [
+        "/^resources/mediawiki/extensions\\.lock$/"
+      ],
+      "matchStrings": [
+        "(?:^|\\n)(?<depName>[A-Za-z][A-Za-z0-9]*)[ \\t]+(?<packageName>https://github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)[ \\t]+(?<currentValue>[A-Za-z0-9_./-]+)[ \\t]+(?<currentDigest>[a-f0-9]{40})\\b"
+      ],
+      "datasourceTemplate": "git-refs",
+      "versioningTemplate": "git"
     }
   ],
   "packageRules": [
@@ -239,6 +251,22 @@
       "ignoreTests": false,
       "groupName": null,
       "rebaseWhen": "behind-base-branch"
+    },
+    {
+      "description": "Review extension commit updates individually and test both architectures",
+      "matchManagers": [
+        "custom.regex"
+      ],
+      "matchDatasources": [
+        "git-refs"
+      ],
+      "matchFileNames": [
+        "resources/mediawiki/extensions.lock"
+      ],
+      "minimumReleaseAgeBehaviour": "timestamp-optional",
+      "automerge": false,
+      "ignoreTests": false,
+      "groupName": null
     }
   ]
 }

@@ -70,6 +70,67 @@ class DependencyConfigTests(unittest.TestCase):
         self.assertEqual([match["currentValue"] for match in extract(manager, content)], versions)
         self.assertIn("supercronic-linux-${TARGETARCH}", content)
 
+    def test_extension_pins_cover_the_installed_set_and_release_branches(self):
+        path = "resources/mediawiki/extensions.lock"
+        rows = [
+            line.split()
+            for line in (ROOT / path).read_text().splitlines()
+            if line and not line.startswith("#")
+        ]
+        dockerfile = (ROOT / "resources/mediawiki/Dockerfile").read_text()
+        declared = re.search(r'ENV MW_INSTALL_EXTENSIONS="([^"]+)"', dockerfile)[1]
+        expected = declared.replace("\\\n", " ").split() + ["Wanda", "RottenLinks"]
+        self.assertEqual(len(rows), 16)
+        self.assertEqual(Counter(row[0] for row in rows), Counter(expected))
+        branches = {"ExternalData": "master", "Wanda": "master", "RottenLinks": "main"}
+        for row in rows:
+            self.assertEqual(len(row), 4)
+            name, repository, branch, digest = row
+            with self.subTest(extension=name):
+                self.assertEqual(branch, branches.get(name, "REL1_46"))
+                self.assertRegex(digest, r"^[a-f0-9]{40}$")
+                expected_repository = (
+                    "https://github.com/miraheze/RottenLinks"
+                    if name == "RottenLinks"
+                    else f"https://github.com/wikimedia/mediawiki-extensions-{name}"
+                )
+                self.assertEqual(repository, expected_repository)
+        self.assertIn("COPY extensions.lock /usr/local/share/mediawiki-extensions.lock", dockerfile)
+        self.assertIn("done < /usr/local/share/mediawiki-extensions.lock", dockerfile)
+        self.assertIn('clone_fixed_commit "$url" "/var/www/html/extensions/$name"', dockerfile)
+        self.assertIn("ERROR: no extension pin", dockerfile)
+
+    def test_renovate_extracts_every_extension_digest_including_adjacent_rows(self):
+        path = "resources/mediawiki/extensions.lock"
+        content = (ROOT / path).read_text()
+        expected = [
+            tuple(line.split())
+            for line in content.splitlines()
+            if line and not line.startswith("#")
+        ]
+        manager = manager_for(path)
+        self.assertEqual(manager["datasourceTemplate"], "git-refs")
+        self.assertEqual(manager["versioningTemplate"], "git")
+        for source in (content, content.rstrip("\n"), content.replace("\n", "\r\n")):
+            with self.subTest(source=repr(source[-44:])):
+                matches = extract(manager, source)
+                self.assertEqual(
+                    [
+                        (m["depName"], m["packageName"], m["currentValue"], m["currentDigest"])
+                        for m in matches
+                    ],
+                    expected,
+                )
+        rule = next(
+            rule
+            for rule in CONFIG["packageRules"]
+            if "git-refs" in rule.get("matchDatasources", [])
+        )
+        self.assertFalse(rule["automerge"])
+        self.assertFalse(rule["ignoreTests"])
+        self.assertIsNone(rule["groupName"])
+        self.assertEqual(rule["minimumReleaseAgeBehaviour"], "timestamp-optional")
+
     def test_service_image_tags_match_in_templates_compose_and_ci(self):
         images = {
             "MARIADB_VERSION": ("mariadb", "database"),
@@ -114,12 +175,14 @@ class DependencyConfigTests(unittest.TestCase):
         self.assertTrue(plan["runtime"])
         self.assertEqual(plan["build"], list(IMAGES))
 
-    def test_supercronic_update_requires_runtime_checks(self):
-        plan = ci_plan(["resources/mediawiki/Dockerfile"])
-        self.assertTrue(plan["runtime"])
-        self.assertTrue(plan["tests"])
-        self.assertEqual(plan["affected"], ["mediawiki"])
-        self.assertEqual(plan["build"], list(IMAGES))
+    def test_image_and_extension_updates_require_runtime_checks(self):
+        for path in ("resources/mediawiki/Dockerfile", "resources/mediawiki/extensions.lock"):
+            with self.subTest(path=path):
+                plan = ci_plan([path])
+                self.assertTrue(plan["runtime"])
+                self.assertTrue(plan["tests"])
+                self.assertEqual(plan["affected"], ["mediawiki"])
+                self.assertEqual(plan["build"], list(IMAGES))
 
     def test_compatibility_ranges_reject_untested_versions(self):
         cases = {
