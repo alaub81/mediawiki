@@ -58,18 +58,29 @@ extension name is **DynamicPageList**. It is one extension, not two.
 
 The build downloads these extensions from the public Wikimedia GitHub mirrors
 (`wikimedia/mediawiki-extensions-<name>`), except RottenLinks, which uses its
-Miraheze GitHub repository. All 16 use explicit commit pins from
-[`resources/mediawiki/extensions.lock`](resources/mediawiki/extensions.lock).
-Renovate tracks changes on each entry's named branch and proposes commit updates
-as separate PRs. Thirteen extensions follow `REL1_46`; ExternalData and Wanda
-follow `master`, and RottenLinks follows `main`. Extension builds never silently
-fall back to another branch. Updating a pin invalidates the Docker clone layer.
-ExternalData is pinned to 3.7.3, Wanda to the reviewed 3.1.0 commit including the
-API endpoint override/secret leak fix, and RottenLinks to the reviewed 2.3.0 commit.
+Miraheze GitHub repository. The per-extension installation policy is recorded in
+[`resources/mediawiki/extensions.sources`](resources/mediawiki/extensions.sources):
+
+- Ten extensions follow the matching `REL1_46` branch.
+- Description2 uses release `0.5.0`, CookieConsent uses `v2.2.0`, and ExternalData
+  uses `3.7.3`.
+- Wanda 3.1.0, its WandaScore client and RottenLinks 2.3.0 use reviewed commit
+  exceptions. Wanda and WandaScore updates are reviewed together.
+
+Renovate updates the three release tags and three commit exceptions. Moving REL
+branches are refreshed by image builds, with no fallback to another branch or
+default HEAD. CI/release builds invalidate the clone layer with
+`MW_EXTENSION_REFRESH`; for a local refresh use
+`docker build --build-arg MW_EXTENSION_REFRESH="$(date -u +%s)" resources/mediawiki`.
+The image records the actual commits in
+`/usr/local/share/mediawiki-extension-commits` for all 16 sources.
+Production Composer dependencies are installed for ExternalData, CirrusSearch
+and Elastica.
+
 Existing Wanda configurations must use `$wgWandaSearchEngineUrl` instead of
 `$wgWandaLLMElasticsearchUrl` with Wanda 3.1.0; the setup script and example
 settings use the new name. These clones do not require Gerrit access.
-See [dependency updates](docs/dependencies.md) for the update policy.
+See [dependency updates](docs/dependencies.md) for the policy and compatibility tests.
 
 CirrusSearch stays on `REL1_46`. The image applies a local backport of upstream
 commit `fe24bd12cb4ebe8870198d47931bfe53028fae14` to escape raw semantic search

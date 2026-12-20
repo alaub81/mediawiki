@@ -87,6 +87,7 @@ jobs:
           pull: true
           set: |
             *.platform=linux/${{ matrix.arch }}
+            mediawiki.args.MW_EXTENSION_REFRESH=${{ github.run_id }}-${{ github.run_attempt }}
             mediawiki.cache-from=type=gha,scope=mediawiki-${{ matrix.arch }}
             mediawiki.cache-to=type=gha,mode=max,scope=mediawiki-${{ matrix.arch }}
             memcachephp.cache-from=type=gha,scope=memcachephp-${{ matrix.arch }}

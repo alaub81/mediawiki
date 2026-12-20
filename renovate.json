@@ -94,12 +94,24 @@
     },
     {
       "customType": "regex",
-      "description": "Track each MediaWiki extension branch by its pinned commit",
+      "description": "Track explicit MediaWiki extension release tags",
       "managerFilePatterns": [
-        "/^resources/mediawiki/extensions\\.lock$/"
+        "/^resources/mediawiki/extensions\\.sources$/"
       ],
       "matchStrings": [
-        "(?:^|\\n)(?<depName>[A-Za-z][A-Za-z0-9]*)[ \\t]+(?<packageName>https://github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)[ \\t]+(?<currentValue>[A-Za-z0-9_./-]+)[ \\t]+(?<currentDigest>[a-f0-9]{40})\\b"
+        "(?:^|\\n)(?<depName>[A-Za-z][A-Za-z0-9]*)[ \\t]+(?<packageName>https://github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)[ \\t]+tag[ \\t]+(?<currentValue>v?\\d+\\.\\d+\\.\\d+)\\b"
+      ],
+      "datasourceTemplate": "git-tags",
+      "versioningTemplate": "semver"
+    },
+    {
+      "customType": "regex",
+      "description": "Track explicit MediaWiki extension commit exceptions",
+      "managerFilePatterns": [
+        "/^resources/mediawiki/extensions\\.sources$/"
+      ],
+      "matchStrings": [
+        "(?:^|\\n)(?<depName>[A-Za-z][A-Za-z0-9]*)[ \\t]+(?<packageName>https://github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)[ \\t]+commit[ \\t]+(?<currentValue>[A-Za-z0-9_./-]+)[ \\t]+(?<currentDigest>[a-f0-9]{40})\\b"
       ],
       "datasourceTemplate": "git-refs",
       "versioningTemplate": "git"
@@ -253,20 +265,32 @@
       "rebaseWhen": "behind-base-branch"
     },
     {
-      "description": "Review extension commit updates individually and test both architectures",
+      "description": "Review extension release and commit exceptions with full runtime CI",
       "matchManagers": [
         "custom.regex"
       ],
       "matchDatasources": [
+        "git-tags",
         "git-refs"
       ],
       "matchFileNames": [
-        "resources/mediawiki/extensions.lock"
+        "resources/mediawiki/extensions.sources"
       ],
       "minimumReleaseAgeBehaviour": "timestamp-optional",
       "automerge": false,
       "ignoreTests": false,
       "groupName": null
+    },
+    {
+      "description": "Review Wanda and its scoring client together",
+      "matchDatasources": [
+        "git-refs"
+      ],
+      "matchPackageNames": [
+        "Wanda",
+        "WandaScore"
+      ],
+      "groupName": "Wanda extensions"
     }
   ]
 }

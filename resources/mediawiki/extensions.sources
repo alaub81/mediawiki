@@ -1,0 +1,18 @@
+# Extension repository strategy ref [commit]
+# Release branches follow MediaWiki 1.46. Only documented exceptions use releases or commits.
+Lockdown https://github.com/wikimedia/mediawiki-extensions-Lockdown branch REL1_46
+Description2 https://github.com/wikimedia/mediawiki-extensions-Description2 tag 0.5.0
+RelatedArticles https://github.com/wikimedia/mediawiki-extensions-RelatedArticles branch REL1_46
+MobileFrontend https://github.com/wikimedia/mediawiki-extensions-MobileFrontend branch REL1_46
+CirrusSearch https://github.com/wikimedia/mediawiki-extensions-CirrusSearch branch REL1_46
+Elastica https://github.com/wikimedia/mediawiki-extensions-Elastica branch REL1_46
+HitCounters https://github.com/wikimedia/mediawiki-extensions-HitCounters branch REL1_46
+TopTenPages https://github.com/wikimedia/mediawiki-extensions-TopTenPages branch REL1_46
+intersection https://github.com/wikimedia/mediawiki-extensions-intersection branch REL1_46
+WikiSEO https://github.com/wikimedia/mediawiki-extensions-WikiSEO branch REL1_46
+WandaScore https://github.com/wikimedia/mediawiki-extensions-WandaScore commit master 743682a88dd1b1f61c028944d74960d13b9feac7
+WikiCategoryTagCloud https://github.com/wikimedia/mediawiki-extensions-WikiCategoryTagCloud branch REL1_46
+CookieConsent https://github.com/wikimedia/mediawiki-extensions-CookieConsent tag v2.2.0
+ExternalData https://github.com/wikimedia/mediawiki-extensions-ExternalData tag 3.7.3
+Wanda https://github.com/wikimedia/mediawiki-extensions-Wanda commit master 9babb695d0402826adbce1043ed04b4210e54d96
+RottenLinks https://github.com/miraheze/RottenLinks commit main f01cd129b6765a95755c159cf56f1f0c80a4945b
