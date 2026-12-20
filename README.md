@@ -58,17 +58,29 @@ extension name is **DynamicPageList**. It is one extension, not two.
 
 The build downloads these extensions from the public Wikimedia GitHub mirrors
 (`wikimedia/mediawiki-extensions-<name>`), except RottenLinks, which uses its
-Miraheze GitHub repository. ExternalData (3.7.2, including CVE-2026-132734),
-Wanda (3.1.0, including the API endpoint override/secret leak fix) and
-RottenLinks (2.3.0) use explicit commit pins.
+Miraheze GitHub repository. The per-extension installation policy is recorded in
+[`resources/mediawiki/extensions.sources`](resources/mediawiki/extensions.sources):
+
+- Ten extensions follow the matching `REL1_46` branch.
+- Description2 uses release `0.5.0`, CookieConsent uses `v2.2.0`, and ExternalData
+  uses `3.7.3`.
+- Wanda 3.1.0, its WandaScore client and RottenLinks 2.3.0 use reviewed commit
+  exceptions. Wanda and WandaScore updates are reviewed together.
+
+Renovate updates the three release tags and three commit exceptions. Moving REL
+branches are refreshed by image builds, with no fallback to another branch or
+default HEAD. CI/release builds invalidate the clone layer with
+`MW_EXTENSION_REFRESH`; for a local refresh use
+`docker build --build-arg MW_EXTENSION_REFRESH="$(date -u +%s)" resources/mediawiki`.
+The image records the actual commits in
+`/usr/local/share/mediawiki-extension-commits` for all 16 sources.
+Production Composer dependencies are installed for ExternalData, CirrusSearch
+and Elastica.
+
 Existing Wanda configurations must use `$wgWandaSearchEngineUrl` instead of
 `$wgWandaLLMElasticsearchUrl` with Wanda 3.1.0; the setup script and example
-settings use the new name.
-These clones do not require Gerrit access.
-Other clones prefer the matching `REL1_46` branch but currently fall back to
-`main` or the default HEAD if it is absent. Check build logs and compatibility;
-the fallback does not guarantee a matching release branch. See the
-[extension-version backlog](notices_and_todos.md).
+settings use the new name. These clones do not require Gerrit access.
+See [dependency updates](docs/dependencies.md) for the policy and compatibility tests.
 
 CirrusSearch stays on `REL1_46`. The image applies a local backport of upstream
 commit `fe24bd12cb4ebe8870198d47931bfe53028fae14` to escape raw semantic search

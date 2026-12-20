@@ -31,11 +31,12 @@ def extract(manager, content):
     return [captures for captures, _ in matches]
 
 
-def manager_for(path):
+def manager_for(path, datasource=None):
     matches = [
         manager
         for manager in CONFIG["customManagers"]
-        if any(re.search(pattern[1:-1], path) for pattern in manager["managerFilePatterns"])
+        if (datasource is None or manager.get("datasourceTemplate") == datasource)
+        and any(re.search(pattern[1:-1], path) for pattern in manager["managerFilePatterns"])
     ]
     if len(matches) != 1:
         raise AssertionError(f"Expected one custom manager for {path}, got {len(matches)}")
@@ -69,6 +70,69 @@ class DependencyConfigTests(unittest.TestCase):
         self.assertTrue(versions)
         self.assertEqual([match["currentValue"] for match in extract(manager, content)], versions)
         self.assertIn("supercronic-linux-${TARGETARCH}", content)
+
+    def test_extension_sources_cover_the_installed_set_and_compatibility_policy(self):
+        rows = [
+            line.split()
+            for line in (ROOT / "resources/mediawiki/extensions.sources").read_text().splitlines()
+            if line and not line.startswith("#")
+        ]
+        dockerfile = (ROOT / "resources/mediawiki/Dockerfile").read_text()
+        declared = re.search(r'ENV MW_INSTALL_EXTENSIONS="([^"]+)"', dockerfile)[1]
+        expected = declared.replace("\\\n", " ").split() + ["Wanda", "RottenLinks"]
+        self.assertEqual(Counter(row[0] for row in rows), Counter(expected))
+        self.assertEqual(Counter(row[2] for row in rows), {"branch": 10, "tag": 3, "commit": 3})
+        releases = {"Description2", "CookieConsent", "ExternalData"}
+        commits = {"Wanda": "master", "WandaScore": "master", "RottenLinks": "main"}
+        for name, repository, strategy, ref, *digest in rows:
+            with self.subTest(extension=name):
+                if name in releases:
+                    self.assertEqual(strategy, "tag")
+                    self.assertRegex(ref, r"^v?\d+\.\d+\.\d+$")
+                    self.assertFalse(digest)
+                elif name in commits:
+                    self.assertEqual((strategy, ref), ("commit", commits[name]))
+                    self.assertEqual(len(digest), 1)
+                    self.assertRegex(digest[0], r"^[a-f0-9]{40}$")
+                else:
+                    self.assertEqual((strategy, ref), ("branch", "REL1_46"))
+                    self.assertFalse(digest)
+                expected_repository = (
+                    "https://github.com/miraheze/RottenLinks"
+                    if name == "RottenLinks"
+                    else f"https://github.com/wikimedia/mediawiki-extensions-{name}"
+                )
+                self.assertEqual(repository, expected_repository)
+
+    def test_renovate_tracks_release_tags_and_only_explicit_commit_exceptions(self):
+        path = "resources/mediawiki/extensions.sources"
+        content = (ROOT / path).read_text()
+        rows = [line.split() for line in content.splitlines() if line and not line.startswith("#")]
+        for datasource, strategy in (("git-tags", "tag"), ("git-refs", "commit")):
+            manager = manager_for(path, datasource)
+            expected = [row for row in rows if row[2] == strategy]
+            for source in (content, content.rstrip("\n"), content.replace("\n", "\r\n")):
+                matches = extract(manager, source)
+                actual = [
+                    (
+                        m["depName"],
+                        m["packageName"],
+                        strategy,
+                        m["currentValue"],
+                        *([m["currentDigest"]] if strategy == "commit" else []),
+                    )
+                    for m in matches
+                ]
+                self.assertEqual(actual, [tuple(row) for row in expected])
+        policy = next(
+            rule for rule in CONFIG["packageRules"] if rule.get("matchFileNames") == [path]
+        )
+        self.assertFalse(policy["automerge"])
+        self.assertFalse(policy["ignoreTests"])
+        wanda = next(
+            rule for rule in CONFIG["packageRules"] if rule.get("groupName") == "Wanda extensions"
+        )
+        self.assertEqual(set(wanda["matchPackageNames"]), {"Wanda", "WandaScore"})
 
     def test_service_image_tags_match_in_templates_compose_and_ci(self):
         images = {
@@ -114,12 +178,14 @@ class DependencyConfigTests(unittest.TestCase):
         self.assertTrue(plan["runtime"])
         self.assertEqual(plan["build"], list(IMAGES))
 
-    def test_supercronic_update_requires_runtime_checks(self):
-        plan = ci_plan(["resources/mediawiki/Dockerfile"])
-        self.assertTrue(plan["runtime"])
-        self.assertTrue(plan["tests"])
-        self.assertEqual(plan["affected"], ["mediawiki"])
-        self.assertEqual(plan["build"], list(IMAGES))
+    def test_image_and_extension_updates_require_runtime_checks(self):
+        for path in ("resources/mediawiki/Dockerfile", "resources/mediawiki/extensions.sources"):
+            with self.subTest(path=path):
+                plan = ci_plan([path])
+                self.assertTrue(plan["runtime"])
+                self.assertTrue(plan["tests"])
+                self.assertEqual(plan["affected"], ["mediawiki"])
+                self.assertEqual(plan["build"], list(IMAGES))
 
     def test_compatibility_ranges_reject_untested_versions(self):
         cases = {

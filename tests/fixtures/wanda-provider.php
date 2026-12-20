@@ -1,0 +1,24 @@
+<?php
+// Deterministic local Ollama fixture. Receives synthetic CI content only.
+header( 'Content-Type: application/json' );
+if ( $_SERVER['REQUEST_METHOD'] === 'GET' ) {
+    echo '{"ready":true}';
+    return;
+}
+if ( $_SERVER['REQUEST_URI'] !== '/api/generate' ) {
+    http_response_code( 400 );
+    echo '{"error":"Unexpected provider endpoint"}';
+    return;
+}
+$request = json_decode( file_get_contents( 'php://input' ), true, 512, JSON_THROW_ON_ERROR );
+if ( ( $request['model'] ?? '' ) !== 'fixture' || !is_string( $request['prompt'] ?? null ) ) {
+    http_response_code( 400 );
+    echo '{"error":"Unexpected model or prompt"}';
+    return;
+}
+file_put_contents( '/tmp/wanda-provider-requests.jsonl', json_encode( $request, JSON_THROW_ON_ERROR ) . "\n", FILE_APPEND );
+echo json_encode( [
+    'model' => 'fixture', 'done' => true,
+    'response' => 'SCORE: 87 DETAILS: Fixture bestätigt Grüße und geprüfte Inhalte.',
+    'prompt_eval_count' => 7, 'eval_count' => 5
+], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE );

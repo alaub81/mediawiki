@@ -99,6 +99,11 @@ def prepare(release, arch, source, reports, execute=run):
                 "platforms": [f"linux/{arch}"],
                 "cache-from": [f"type=gha,scope=release-{image}-{arch}"],
                 "cache-to": [f"type=gha,mode=max,scope=release-{image}-{arch}"],
+                "args": {
+                    "MW_EXTENSION_REFRESH": f"{os.environ.get('GITHUB_RUN_ID', release['sha'])}-{os.environ.get('GITHUB_RUN_ATTEMPT', '1')}"
+                }
+                if image == "mediawiki"
+                else {},
                 "pull": True,
                 "no-cache": bool(entry["refresh"]),
                 "labels": {

@@ -26,6 +26,7 @@ and [Renovate scheduling documentation](https://docs.renovatebot.com/key-concept
 | GitHub Ubuntu runners | Stay on `24.04` while pinned Actionlint 1.7.12 lacks Ubuntu 26.04 label support. Review the range with the next Actionlint release. |
 | Python lint tools | `tests/requirements-lint.txt`; minor/patch updates grouped. |
 | Native check tools | `lint-tools.json`; each release asset's version and SHA-256 updated together through `github-release-attachments`. |
+| MediaWiki extensions | `resources/mediawiki/extensions.sources`: ten REL branches, three release tags and three reviewed commit exceptions. Renovate tracks tags and commit exceptions; Wanda and WandaScore are grouped. Full stack CI on both architectures. |
 | Supercronic | Download URL in `resources/mediawiki/Dockerfile`; covers both target architectures. |
 | Base images | Renovate reads the Dockerfile `FROM` references. |
 | Compose service images | Each dependency PR updates the fallback in `compose.yml` and `compose.setup.yml` and the matching values in `.env.example` and `.env.secrets`. CI checks all four declarations and runs the stack on amd64 and arm64 using the same Compose defaults. |
@@ -50,8 +51,66 @@ Version tags can still receive replacement digests from their publishers.
 Image refreshes and [Trivy gates](ci.md#vulnerability-evidence-and-gate) remain necessary. Dependabot
 also cannot repair every package vulnerability inside a container image; its
 security coverage depends on supported ecosystems and available dependency alerts.
-Extension branches and commits cloned by the Dockerfile still need a separate
-compatibility review; they are not covered by the new regex managers.
+
+## MediaWiki extension sources
+
+`resources/mediawiki/extensions.sources` records each directory, repository,
+strategy and ref, with a full commit SHA only for `commit` entries. The installer
+requires exactly one entry per requested extension. A missing branch, tag or
+commit fails the build; extensions and optional skins never fall back to another
+branch. The image retains the policy at `/usr/local/share/mediawiki-extensions.sources`
+and records all resolved commits at `/usr/local/share/mediawiki-extension-commits`.
+
+| Extensions | Installation policy | Reason |
+| --- | --- | --- |
+| CirrusSearch, Elastica, RelatedArticles, MobileFrontend, intersection | `branch REL1_46` | Their current master manifests require MediaWiki 1.48. CirrusSearch and Elastica must match the MediaWiki/search backend release line. |
+| WikiCategoryTagCloud | `branch REL1_46` | Upstream declares a release-branch compatibility policy; the old special pin was retired after the MW 1.45 fix. |
+| Lockdown, HitCounters, TopTenPages, WikiSEO | `branch REL1_46` | Conservative continuation of the working release line; no requirement to use master. TopTenPages depends on HitCounters and is marked unmaintained in its documentation. |
+| Description2 | `tag 0.5.0` | Independent release, requires MW >=1.43; upstream maintains backward compatibility on master. |
+| CookieConsent | `tag v2.2.0` | Independent release, requires MW >=1.39; upstream maintains backward compatibility on master. |
+| ExternalData | `tag 3.7.3` | Independent security release, requires MW >=1.42; REL1_46 contains the older 3.6 series. |
+| Wanda | Reviewed `master` commit | REL1_46 contains Wanda 2.0.0, while the configuration and local UTF-8 patch use Wanda 3.1.0. |
+| WandaScore | Reviewed `master` commit | Its Wanda API call needs the source-selection interface used by Wanda 3. Both extensions are tested together. |
+| RottenLinks | Reviewed `main` commit | No REL1_46 branch or release tags; the selected 2.3.0 source supports MW >=1.46. |
+
+Sources: [MediaWiki compatibility policies](https://www.mediawiki.org/wiki/Compatibility#MediaWiki_extensions_and_skins),
+[CirrusSearch](https://www.mediawiki.org/wiki/Extension:CirrusSearch),
+[WikiCategoryTagCloud](https://www.mediawiki.org/wiki/Extension:WikiCategoryTagCloud),
+[Description2](https://www.mediawiki.org/wiki/Extension:Description2),
+[CookieConsent](https://www.mediawiki.org/wiki/Extension:CookieConsent),
+[ExternalData installation](https://www.mediawiki.org/wiki/Extension:External_Data/Download_and_installation),
+and the repositories referenced by the manifest. The selection was checked
+against upstream manifests and tags on 2026-12-20.
+
+Renovate uses `git-tags` for the three release entries and `git-refs` for the
+three commit exceptions. It updates digests only on their declared branch.
+Wanda and WandaScore share one update group so their compatibility is reviewed
+together. All extension PRs require manual merging. Git sources without release
+timestamps use `minimumReleaseAgeBehaviour: timestamp-optional`; the Monday window
+and PR limit still apply. REL branch entries do not generate Renovate update PRs.
+Moving to another MediaWiki release line is a deliberate compatibility change.
+
+Fresh CI and release builds supply `MW_EXTENSION_REFRESH` to invalidate the clone
+layer, so changes on REL branches are fetched even when the Dockerfile is unchanged.
+Local Docker builds retain normal caching; use a new refresh argument or `--no-cache`
+when updating branch sources. This refreshes Git sources, without changing
+production runtime activation or performing database migrations automatically.
+
+Git installations run `composer install --no-dev --no-interaction --prefer-dist`
+for CirrusSearch, Elastica and ExternalData. E2E tests exercise ExternalData's
+CSS selector dependency through its registered Composer autoloader.
+MediaWiki schema updates remain necessary for extensions with database tables.
+
+The build checks local patches and fails on conflicts; corrections already present
+upstream produce the existing redundant-patch warning. The E2E suite additionally
+loads Wanda and WandaScore in a CLI-only test configuration, updates their schemas
+and exercises real API calls against a loopback Ollama fixture. It requires one
+chat response and five scoring factors from the fixture, then verifies database
+caching. It uses synthetic pages, no live API key, and no external LLM service.
+Provider-specific behavior and answer quality remain outside this test.
+
+These Git sources do not provide Dependabot security-alert coverage for extension
+source. Review upstream security notices as well as Renovate PRs.
 
 ## Automerge
 
