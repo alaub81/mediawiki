@@ -5,12 +5,21 @@ if ( $_SERVER['REQUEST_METHOD'] === 'GET' ) {
     echo '{"ready":true}';
     return;
 }
+$request = json_decode( file_get_contents( 'php://input' ), true, 512, JSON_THROW_ON_ERROR );
+if ( $_SERVER['REQUEST_URI'] === '/api/embed' ) {
+    echo '{"embeddings":[[0.1,0.2]]}';
+    return;
+}
+if ( $_SERVER['REQUEST_URI'] === '/fixture-index/_search' ) {
+    file_put_contents( '/tmp/wanda-search-requests.jsonl', json_encode( $request, JSON_THROW_ON_ERROR ) . "\n", FILE_APPEND );
+    echo '{"hits":{"hits":[]}}';
+    return;
+}
 if ( $_SERVER['REQUEST_URI'] !== '/api/generate' ) {
     http_response_code( 400 );
     echo '{"error":"Unexpected provider endpoint"}';
     return;
 }
-$request = json_decode( file_get_contents( 'php://input' ), true, 512, JSON_THROW_ON_ERROR );
 if ( ( $request['model'] ?? '' ) !== 'fixture' || !is_string( $request['prompt'] ?? null ) ) {
     http_response_code( 400 );
     echo '{"error":"Unexpected model or prompt"}';

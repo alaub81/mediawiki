@@ -38,6 +38,7 @@ if ( (int)( $cached['wandascore']['overall_score'] ?? 0 ) !== 87 ||
     count( file( '/tmp/wanda-provider-requests.jsonl' ) ) !== 6 ) {
     throw new RuntimeException( 'WandaScore cache failed or called the provider again' );
 }
+require __DIR__ . '/wanda-utf8.php';
 echo 'PASS Wanda + WandaScore: authenticated chat, five factors, UTF-8 response and cache; local provider only', PHP_EOL;
 } catch ( \Throwable $error ) {
     fwrite( STDERR, 'Wanda integration failed: ' . $error . PHP_EOL );
