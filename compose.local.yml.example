@@ -43,8 +43,3 @@ services:
     labels:
       autoheal: "true"
       com.centurylinklabs.watchtower.enable: "true"
-
-  elasticsearch:
-    labels:
-      autoheal: "true"
-      com.centurylinklabs.watchtower.enable: "true"

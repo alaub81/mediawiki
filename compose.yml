@@ -9,9 +9,6 @@ services:
         condition: service_started
       opensearch:
         condition: service_healthy
-      elasticsearch:
-        condition: service_healthy
-        required: false
       clamav:
         condition: service_healthy
         required: false
@@ -49,7 +46,6 @@ services:
       MW_OPENSEARCH_URL: "${MW_OPENSEARCH_URL:-http://opensearch:9200}"
       MW_WANDA_ENABLED: "${MW_WANDA_ENABLED:-false}"
       MW_WANDA_OPENAI_API_KEY: ${MW_WANDA_OPENAI_API_key:-}
-      MW_ELASTICSEARCH_URL: "${MW_ELASTICSEARCH_URL:-http://elasticsearch:9200}"
       CLAMAV_ENABLED: ${CLAMAV_ENABLED:-true}
       CLAMAV_HOST: ${CLAMAV_HOST:-clamav}
       CLAMAV_PORT: ${CLAMAV_PORT:-3310}
@@ -208,47 +204,11 @@ services:
     networks:
       backend-nw:
 
-  elasticsearch:
-    image: docker.elastic.co/elasticsearch/elasticsearch:${ELASTICSEARCH_VERSION:-8.19.26}
-    restart: unless-stopped
-    profiles: ["elasticsearch"]
-    environment:
-      - TZ=${TZ:-UTC}
-      - discovery.type=single-node
-      - bootstrap.memory_lock=true
-      - xpack.security.enabled=false
-      - xpack.security.autoconfiguration.enabled=false
-      - ES_JAVA_OPTS=-Xms${ELASTICSEARCH_HEAP_MIN:-512m} -Xmx${ELASTICSEARCH_HEAP_MAX:-512m}
-    volumes:
-      - data_esdata:/usr/share/elasticsearch/data
-    ulimits:
-      nofile:
-        soft: 65536
-        hard: 65536
-      memlock:
-        soft: -1
-        hard: -1
-    healthcheck:
-      test:
-        - CMD-SHELL
-        - |
-          set -e
-          # short timeout < compose timeout
-          curl -fsS --max-time 4 'http://localhost:9200/_cat/health?h=status' \
-            | grep -Eq 'yellow|green'
-      interval: 15s
-      timeout: 10s
-      retries: 20
-      start_period: 60s
-    networks:
-      backend-nw:
-
 volumes:
   data_db:
   data_mw_images:
   clamav_db:
   data_osdata:
-  data_esdata:
 
 networks:
   app-nw:

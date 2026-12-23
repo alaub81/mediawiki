@@ -462,7 +462,7 @@ $wgFileExtensions = array_values( array_unique( array_merge(
 	]
 ) ) );
 
-# Enable Wanda only when its optional Elasticsearch service is enabled.
+# Enable Wanda on the existing OpenSearch service.
 $wandaEnabled = filter_var( getenv( 'MW_WANDA_ENABLED' ) ?: 'false', FILTER_VALIDATE_BOOLEAN );
 
 if ( $wandaEnabled ) {
@@ -476,9 +476,10 @@ if ( $wandaEnabled ) {
 	$wgWandaLLMEmbeddingModel = 'text-embedding-3-small';
 	$wgWandaLLMApiEndpoint = 'https://api.openai.com/v1';
 
-	// Dedicated Elasticsearch service used only by Wanda.
+	// Shared OpenSearch service, with a separate index for this wiki.
 	$wgWandaSearchEngineUrl =
-		getenv( 'MW_ELASTICSEARCH_URL' ) ?: 'http://elasticsearch:9200';
+		getenv( 'MW_OPENSEARCH_URL' ) ?: 'http://opensearch:9200';
+	$wgWandaSearchEngineIndex = 'wanda_' . strtolower( $wgDBname );
 
 	// Interface and feature settings.
 	$wgWandaShowPopup = true;

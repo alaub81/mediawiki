@@ -49,7 +49,7 @@ def main():
         environment.update(
             COMPOSE_FILE=str(compose),
             COMPOSE_PROJECT_NAME=project,
-            COMPOSE_PROFILES="clamav,elasticsearch",
+            COMPOSE_PROFILES="clamav",
             TMPDIR=str(directory),
         )
         command = ["docker", "compose"]

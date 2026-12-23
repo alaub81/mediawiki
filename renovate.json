@@ -87,7 +87,7 @@
         "/^compose(?:\\.setup)?\\.yml$/"
       ],
       "matchStrings": [
-        "image:[ \\t]+(?<depName>[^:\\s]+):\\$\\{(?:MARIADB|CLAMAV|MEMCACHED|OPENSEARCH|ELASTICSEARCH)_VERSION:-(?<currentValue>[^}\\s]+)\\}"
+        "image:[ \\t]+(?<depName>[^:\\s]+):\\$\\{(?:MARIADB|CLAMAV|MEMCACHED|OPENSEARCH)_VERSION:-(?<currentValue>[^}\\s]+)\\}"
       ],
       "datasourceTemplate": "docker",
       "versioningTemplate": "docker"
@@ -214,17 +214,6 @@
       "versioning": "regex:^v(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-(?<build>\\d+)$",
       "minimumReleaseAgeBehaviour": "timestamp-optional",
       "groupName": "CirrusSearch OpenSearch"
-    },
-    {
-      "matchDatasources": [
-        "docker"
-      ],
-      "matchPackageNames": [
-        "docker.elastic.co/elasticsearch/elasticsearch"
-      ],
-      "allowedVersions": "/^8\\.19\\.\\d+$/",
-      "minimumReleaseAgeBehaviour": "timestamp-optional",
-      "groupName": "Elasticsearch for Wanda"
     },
     {
       "matchDatasources": [

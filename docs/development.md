@@ -116,7 +116,7 @@ The tests exercise:
 
 - Native installer failures, checksums, archive extraction and platform selection
   with mocked downloads; no downloaded executable is run by these unit tests.
-- Core, ClamAV, Elasticsearch and full profiles for production, development and
+- Core and ClamAV profiles for production, development and
   setup Compose variants, including internal-only OpenSearch access.
 - Resolved production/development runtime parity, excluding build/image choices
   and the intentional read-only development `LocalSettings.php` mount.
@@ -158,7 +158,7 @@ from the former CI workflow under `tests/e2e/`. `--skip-build` requires the prep
 images instead. Set `TEST_ARCH=amd64` or `TEST_ARCH=arm64` for architecture-specific
 tags, or omit it to use host-native `mediawiki-ci:local` and `memcachephp-ci:local`.
 The tests require Docker, Compose 2.24.4+, curl, jq and sufficient Docker memory for
-the complete ClamAV/Elasticsearch/OpenSearch stack. Initial pulls/builds require
+the complete ClamAV/OpenSearch stack. Initial pulls/builds require
 network access; full E2E testing is intentionally separate from offline checks.
 
 The runner creates a random Compose project, loopback port and temporary fixture

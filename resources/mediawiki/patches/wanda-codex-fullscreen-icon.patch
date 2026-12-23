@@ -1,4 +1,4 @@
-Wanda 3.1.0 (master @ 34458a1f8b2a): use the current Codex name of the fullscreen icon
+Wanda 4.0.0 (master @ 239a66757f38): use the current Codex name of the fullscreen icon
 
 Wanda requests cdxIconFullScreen, which Codex in MediaWiki 1.46 does not know
 (it is cdxIconFullscreen). The icon stays undefined: CdxIcon throws while the

@@ -33,7 +33,6 @@ and [Renovate scheduling documentation](https://docs.renovatebot.com/key-concept
 | MediaWiki | Remains on the tested `1.46` line; moving to another line requires a compatibility review and a configuration change. |
 | MariaDB | Renovate reads the numeric tags published with the official `lts` alias. The tag catalog has no release timestamps, so the three-day release delay does not apply to this lookup. |
 | CirrusSearch OpenSearch | Remains on Wikimedia's `v1.3.x-build` images. Releases without a registry timestamp can enter review without the three-day delay. |
-| Wanda Elasticsearch | Remains on `8.19.x`. Releases without a registry timestamp can enter review without the three-day delay. |
 | ClamAV and Memcached | Track numbered Debian ClamAV images and numbered Memcached Alpine images. |
 | Published project images | This repository's own image references are excluded from Renovate to avoid release/update loops. Update their release line deliberately. |
 
@@ -69,8 +68,8 @@ and records all resolved commits at `/usr/local/share/mediawiki-extension-commit
 | Description2 | `tag 0.5.0` | Independent release, requires MW >=1.43; upstream maintains backward compatibility on master. |
 | CookieConsent | `tag v2.2.0` | Independent release, requires MW >=1.39; upstream maintains backward compatibility on master. |
 | ExternalData | `tag 3.7.3` | Independent security release, requires MW >=1.42; REL1_46 contains the older 3.6 series. |
-| Wanda | Reviewed `master` commit | REL1_46 contains Wanda 2.0.0, while the configuration and local UTF-8 patch use Wanda 3.1.0. |
-| WandaScore | Reviewed `master` commit | Its Wanda API call needs the source-selection interface used by Wanda 3. Both extensions are tested together. |
+| Wanda | Reviewed `master` commit | REL1_46 contains Wanda 2.0.0, while the configuration and local UTF-8 patch use Wanda 4.0.0 with the shared OpenSearch service. |
+| WandaScore | Reviewed `master` commit | Its Wanda API call needs the source-selection interface used by Wanda 4. Both extensions are tested together. |
 | RottenLinks | Reviewed `main` commit | No REL1_46 branch or release tags; the selected 2.3.0 source supports MW >=1.46. |
 
 Sources: [MediaWiki compatibility policies](https://www.mediawiki.org/wiki/Compatibility#MediaWiki_extensions_and_skins),

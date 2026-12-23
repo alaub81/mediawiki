@@ -7,7 +7,7 @@ if ( $_SERVER['REQUEST_METHOD'] === 'GET' ) {
 }
 $request = json_decode( file_get_contents( 'php://input' ), true, 512, JSON_THROW_ON_ERROR );
 if ( $_SERVER['REQUEST_URI'] === '/api/embed' ) {
-    echo '{"embeddings":[[0.1,0.2]]}';
+    echo json_encode( [ 'embeddings' => [ array_fill( 0, 1024, 0.1 ) ] ], JSON_THROW_ON_ERROR );
     return;
 }
 if ( $_SERVER['REQUEST_URI'] === '/fixture-index/_search' ) {

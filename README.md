@@ -10,13 +10,13 @@ A customizable Docker Compose stack from **LHlab wiki**, based on MediaWiki 1.46
 - **CirrusSearch** and **Elastica** from the MediaWiki `REL1_46` branches
 - **Memcached** and the MemcachePHP administration UI
 - **ClamAV** for upload scanning (optional `clamav` profile)
-- **Elasticsearch 8.19** for Wanda (optional `elasticsearch` profile; separate from CirrusSearch's OpenSearch backend)
+- **Wanda 4.0.0** shares OpenSearch with CirrusSearch and uses its own vector index
 - **Supercronic** for MediaWiki jobs, sitemap generation, RottenLinks, and search-index maintenance
 
 OpenSearch runs only on the internal Docker network and is not exposed publicly.
 ClamAV and Wanda are disabled in the public environment templates. Enable their
 Compose profiles and matching application flags together; see [ClamAV](#clamav)
-and [Wanda and Elasticsearch](#wanda-and-elasticsearch).
+and [Wanda and OpenSearch](#wanda-and-opensearch).
 
 ## Important compatibility information
 
@@ -64,7 +64,7 @@ Miraheze GitHub repository. The per-extension installation policy is recorded in
 - Ten extensions follow the matching `REL1_46` branch.
 - Description2 uses release `0.5.0`, CookieConsent uses `v2.2.0`, and ExternalData
   uses `3.7.3`.
-- Wanda 3.1.0, its WandaScore client and RottenLinks 2.3.0 use reviewed commit
+- Wanda 4.0.0, its WandaScore client and RottenLinks 2.3.0 use reviewed commit
   exceptions. Wanda and WandaScore updates are reviewed together.
 
 Renovate updates the three release tags and three commit exceptions. Moving REL
@@ -78,7 +78,7 @@ Production Composer dependencies are installed for ExternalData, CirrusSearch
 and Elastica.
 
 Existing Wanda configurations must use `$wgWandaSearchEngineUrl` instead of
-`$wgWandaLLMElasticsearchUrl` with Wanda 3.1.0; the setup script and example
+`$wgWandaLLMElasticsearchUrl` with Wanda 4.0.0; the setup script and example
 settings use the new name. These clones do not require Gerrit access.
 See [dependency updates](docs/dependencies.md) for the policy and compatibility tests.
 
@@ -111,15 +111,15 @@ or query its API (authentication may be required for a private wiki):
 
 - Docker Engine
 - Docker Compose 2.24.4 or newer
-- Plan for about 3 GiB of memory available to Docker for the core services, or about 6 GiB when explicitly enabling the optional `clamav,elasticsearch` profiles. These are provisional capacity guidelines, not measured peak requirements.
+- Plan for about 3 GiB of memory available to Docker for the core services, or about 6 GiB with optional ClamAV and Wanda indexing. These are provisional capacity guidelines, not measured peak requirements.
 - An amd64 host or amd64 container emulation for the Wikimedia OpenSearch image
 
-RAM measurements on a Docker Desktop VM with 7.75 GiB allocated (27 September 2026, `docker stats`, roughly four seconds between samples):
+Historical measurements before Wanda 4 (with a separate Elasticsearch service) on a Docker Desktop VM with 7.75 GiB allocated (27 September 2026, `docker stats`, roughly four seconds between samples):
 
 | Profile | Containers | Highest sampled total | Observation |
 | --- | ---: | ---: | --- |
 | Core services, optional profiles disabled | 5 | 1.57 GiB | Two minutes, including startup from a stopped stack |
-| Full optional profiles (`clamav,elasticsearch`) | 7 | 3.61 GiB | Four minutes, adding the optional services to the running core stack |
+| Former full stack (`clamav,elasticsearch`) | 7 | 3.61 GiB | Four minutes, adding the optional services to the running core stack |
 
 An earlier full-stack snapshot showed 4.07 GiB (ClamAV 0.99 GiB, Elasticsearch 1.26 GiB, OpenSearch 1.44 GiB, other services 0.39 GiB). Each measured profile answered 120 read-only API requests (site information, search, recent changes) successfully. A bounded search-index update processed only one page, and the MediaWiki database updater found no pending schema changes. At the end of the full-profile run, cgroup swap usage was zero and no container had been OOM-killed or restarted. These short runs on a nearly empty wiki do not establish minimum RAM or worst-case peaks. Leave room for larger indexes and maintenance jobs and, on Docker Desktop, allocate the memory to the Docker VM.
 
@@ -622,33 +622,66 @@ CLAMAV_PORT=3310
 
 Disable both the profile and `CLAMAV_ENABLED` if ClamAV is not required.
 
-## Wanda and Elasticsearch
+## Wanda and OpenSearch
 
-Wanda and WandaScore are installed in the image but loaded conditionally by the
-example and setup-generated settings. To enable them, configure a real API key
-and start their dedicated Elasticsearch service:
+Wanda 4.0.0 and WandaScore are installed in the image but loaded conditionally by
+example and setup-generated settings. They share the existing OpenSearch 1.3.20
+service with CirrusSearch; no additional Compose profile or search service is needed:
 
 ```dotenv
-COMPOSE_PROFILES=elasticsearch
 MW_WANDA_ENABLED=true
 MW_WANDA_OPENAI_API_key=replace-with-your-own-api-key
-MW_ELASTICSEARCH_URL=http://elasticsearch:9200
-ELASTICSEARCH_HEAP_MIN=512m
-ELASTICSEARCH_HEAP_MAX=512m
+MW_OPENSEARCH_URL=http://opensearch:9200
 ```
 
-Use `COMPOSE_PROFILES=clamav,elasticsearch` when enabling both optional services.
 The `.env` key's spelling above matches the public template; Compose passes it
 into the container as `MW_WANDA_OPENAI_API_KEY`. The password-file alternative
 is described under [Use password files with Docker Compose](#use-password-files-with-docker-compose).
-Elasticsearch serves Wanda; CirrusSearch continues using OpenSearch. Keep both
-search services internal. The example settings disable Wanda's automatic full
-reindex; perform the initial reindex deliberately after configuration:
+Keep OpenSearch internal. Wanda requires the `opensearch-knn` plugin, which is
+included in the configured Wikimedia `v1.3.20-12` image. Verify it after changing
+the image with:
+
+```bash
+docker compose exec -T opensearch bin/opensearch-plugin list
+```
+
+The settings use `$wgWandaSearchEngineUrl` from `MW_OPENSEARCH_URL` and give Wanda
+its own index, separate from CirrusSearch:
+
+```php
+$wgWandaSearchEngineUrl = getenv( 'MW_OPENSEARCH_URL' ) ?: 'http://opensearch:9200';
+$wgWandaSearchEngineIndex = 'wanda_' . strtolower( $wgDBname );
+```
+
+Each wiki sharing the server must use a unique Wanda index name. CirrusSearch's
+existing index cannot provide Wanda's embeddings. The example settings disable
+automatic full reindexing; run the initial index deliberately:
 
 ```bash
 docker compose exec -T -u www-data mediawiki \
   php maintenance/run.php extensions/Wanda/maintenance/ReindexAllPages.php
 ```
+
+This queues jobs for the existing job runner. Embedding requests use your configured
+provider and may incur costs. Monitor OpenSearch memory during indexing; CirrusSearch
+and Wanda now share its heap and CPU. Keep the Wikimedia OpenSearch 1.3 image for
+CirrusSearch compatibility.
+
+### Upgrading from Wanda 3
+
+Rebuild the MediaWiki image with the new Wanda pin before enabling Wanda 4. In an
+existing mounted `LocalSettings.php`, replace Wanda's Elasticsearch URL with the
+OpenSearch settings above. Updating environment variables alone does not rewrite
+that file. Remove `elasticsearch` from `COMPOSE_PROFILES`, and remove obsolete
+`MW_ELASTICSEARCH_URL`, `ELASTICSEARCH_VERSION` and `ELASTICSEARCH_HEAP_*` settings
+and any local Compose overrides for that service.
+
+Run the Wanda reindex command to create its new OpenSearch index. Existing
+CirrusSearch indexes and `data_osdata` stay in place; do not recreate that volume.
+Wanda 4 cannot use the old Elasticsearch index. After successful verification,
+remove the old Elasticsearch container if it still exists. Its former `data_esdata`
+volume is no longer declared by Compose and is retained until you deliberately
+remove it; never mount it into OpenSearch.
 
 ## Memcached and MemcachePHP
 
@@ -677,8 +710,7 @@ The UI requires Basic Auth. Deleting an item or flushing a server uses a POST fo
 
 - `data_db` stores the MariaDB database.
 - `data_mw_images` stores uploaded MediaWiki files.
-- `data_osdata` stores OpenSearch indexes.
-- `data_esdata` stores the optional Wanda Elasticsearch data.
+- `data_osdata` stores the CirrusSearch and Wanda OpenSearch indexes.
 - `clamav_db` stores ClamAV signatures.
 
 The OpenSearch index is derived data and can be rebuilt from the MediaWiki database. Database and uploaded-file backups remain essential.
@@ -780,17 +812,17 @@ This checklist covers the changes since `v1.45.5`. Keep the existing production 
 | --- | --- |
 | Images | MediaWiki `1.45` → `1.46`; MariaDB `11.8` → `12.3` LTS; Supercronic `0.2.45` → `0.2.51` in the current Dockerfile. Pin the production image tags you intend to run. |
 | Search | CirrusSearch now uses the Wikimedia OpenSearch image `v1.3.20-12` and a new `data_osdata` volume. Rename `ES_VERSION` → `OPENSEARCH_VERSION`, `MW_ES_URL` → `MW_OPENSEARCH_URL`, and `ES_HEAP_MIN`/`ES_HEAP_MAX` → `OPENSEARCH_HEAP_MIN`/`OPENSEARCH_HEAP_MAX`. `OPENSEARCH_PLATFORM` defaults to `linux/amd64`. The old Elasticsearch volume is not an OpenSearch data volume. |
-| Optional services | Elasticsearch `8.19.21` is now separate and used by Wanda 3. Set `MW_WANDA_ENABLED` together with the `elasticsearch` Compose profile and review `MW_ELASTICSEARCH_URL`, `ELASTICSEARCH_VERSION`, `ELASTICSEARCH_HEAP_MIN`, and `ELASTICSEARCH_HEAP_MAX`. `CLAMAV_VERSION` is new; keep `CLAMAV_ENABLED` and the `clamav` profile in sync. |
+| Optional services | Wanda 4 shares OpenSearch with CirrusSearch. Set `MW_WANDA_ENABLED`, review `MW_OPENSEARCH_URL`, and reindex Wanda. Remove the former `elasticsearch` profile and service overrides. Keep `CLAMAV_ENABLED` and the `clamav` profile in sync. |
 | Wiki configuration | `MW_SITENAME` and `MW_METANAMESPACE` can now supply site names. The example `LocalSettings.php` changed its database name from `wiki` to `wikidb`: retain the **actual production database name and credentials**. Review the new file-extension allowlist, searchable namespaces, and conditional Wanda configuration before merging settings. |
-| Extensions | The image pins Wanda 3 and an updated RottenLinks commit, adds ExternalData, and no longer pins CookieConsent to its old commit. The example settings now load ExternalData and CheckUser. The image also applies a private-wiki RelatedArticles patch. Review the production extension list. |
+| Extensions | The image pins Wanda 4 and an updated RottenLinks commit, adds ExternalData, and no longer pins CookieConsent to its old commit. The example settings now load ExternalData and CheckUser. The image also applies a private-wiki RelatedArticles patch. Review the production extension list. |
 | Maintenance and UI | `MW_CS_INDEX_CRON=15 * * * *` now runs at minute 15 each hour. MemcachePHP can read `MEMCACHEPHP_ADMIN_PASS_FILE` when a password file is mounted; its health check supports this too. |
 
 Before upgrading, make verified backups of the MariaDB database, `data_mw_images`, and the live `LocalSettings.php`. The commands below assume the current Compose filenames and default deployment override. For a customized or older deployment, select the same files and project consistently as described in the [migration guide](docs/repository-structure.md#compose-filename-migration). Perform the following steps during a maintenance window:
 
 1. Stop MediaWiki while the old database is still running: `docker compose --env-file .env stop mediawiki`. Run `git pull` to get the new stack files.
-2. Update the **existing** production `.env`, Compose configuration (`compose.yml` and your deployment overrides in the current layout), and mounted `LocalSettings.php` using their example files as references. Do not replace the live files wholesale: retain the actual database name, credentials, uploaded-file mounts, and other production settings. Set `MARIADB_VERSION=12.3` and the new OpenSearch variables, and point `$wgCirrusSearchServers` at `opensearch`. Changing MariaDB password variables does not change credentials in an existing database volume. Keep `MW_WANDA_ENABLED=false` until its API key and separate Elasticsearch service are ready. If you use a nonstandard `MW_CONFIG_FILE`, pass it **into the container** and point it at the mounted file; merely placing it in `.env` is not enough with the example Compose file.
+2. Update the **existing** production `.env`, Compose configuration (`compose.yml` and your deployment overrides in the current layout), and mounted `LocalSettings.php` using their example files as references. Do not replace the live files wholesale: retain the actual database name, credentials, uploaded-file mounts, and other production settings. Set `MARIADB_VERSION=12.3` and the new OpenSearch variables, and point `$wgCirrusSearchServers` at `opensearch`. Changing MariaDB password variables does not change credentials in an existing database volume. Keep `MW_WANDA_ENABLED=false` until its API key and OpenSearch configuration are ready. If you use a nonstandard `MW_CONFIG_FILE`, pass it **into the container** and point it at the mounted file; merely placing it in `.env` is not enough with the example Compose file.
 3. Pull the new images: `docker compose --env-file .env pull`.
-4. If the old Elasticsearch search volume is no longer needed, stop and remove the container using it, identify the **exact** old project volume with `docker volume ls`, and remove only that volume with `docker volume rm <old-project>_data_esdata`. Never remove `data_db` or `data_mw_images`. The new Compose file also uses `data_esdata` for Wanda's optional Elasticsearch service, so check whether that service uses the volume before deleting it. The old search volume can be retained until the migration has been verified.
+4. If the old Elasticsearch search volume is no longer needed, stop and remove the container using it, identify the **exact** old project volume with `docker volume ls`, and remove only that volume with `docker volume rm <old-project>_data_esdata`. Never remove `data_db` or `data_mw_images`. Verify Wanda's new OpenSearch index before deleting its old Elasticsearch data. The old search volume can be retained until the migration has been verified.
 5. Start only the new MariaDB image: `docker compose --env-file .env up -d database`. Once it is healthy, run `docker compose --env-file .env exec --user root database mariadb-upgrade --user=root --password` and enter the **existing** database root password at the prompt. Run `docker compose --env-file .env restart database` and verify its health with `docker compose --env-file .env ps`. The Compose file does not set `MARIADB_AUTO_UPGRADE`, so the system-table upgrade does not run automatically. See the [MariaDB upgrade guide](https://mariadb.com/docs/server/clients-and-utilities/deployment-tools/mariadb-upgrade).
 6. Set `MW_AUTO_UPDATE=true` in `.env`, then start MediaWiki with `docker compose --env-file .env up -d mediawiki`. The entrypoint runs MediaWiki's `maintenance/run.php update` before Apache when it finds `LocalSettings.php`. Check `docker compose --env-file .env logs mediawiki` for a successful update. This MediaWiki schema update is separate from `mariadb-upgrade`; see the [MediaWiki updater documentation](https://www.mediawiki.org/wiki/Manual:Update.php).
 7. Rebuild the CirrusSearch index once with `docker compose --env-file .env exec -T mediawiki /usr/local/bin/generate-opensearch-index.sh`. This recreates search indexes, not wiki pages. If enabling Wanda, configure a real API key and run its initial full reindex separately.

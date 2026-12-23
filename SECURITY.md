@@ -26,7 +26,7 @@ Issues in this repository are in scope, including:
 - Dockerfiles, Compose files, GitHub Actions workflows, and release configuration.
 - Entrypoint and maintenance scripts, Apache proxy and rewrite configuration, and the bundled MemcachePHP application.
 - Example MediaWiki configuration and this stack's handling of credentials, Docker secrets, uploads, and internal services.
-- Integration problems involving MediaWiki, MariaDB, OpenSearch, Elasticsearch, Memcached, or ClamAV when caused by this repository's configuration or code.
+- Integration problems involving MediaWiki, MariaDB, OpenSearch, Memcached, or ClamAV when caused by this repository's configuration or code.
 
 Vulnerabilities that exist solely in an upstream project should be reported to that project's maintainers. If this stack's configuration makes an upstream issue exploitable or prevents a fix from being applied, please report that here as well.
 

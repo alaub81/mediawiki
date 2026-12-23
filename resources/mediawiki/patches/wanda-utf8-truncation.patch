@@ -1,4 +1,4 @@
-Wanda 3.1.0 (master @ 34458a1f8b2a): UTF-8-safe truncation + configurable search candidates
+Wanda 4.0.0 (master @ 239a66757f38): UTF-8-safe truncation + configurable search candidates
 
 Preserve UTF-8 boundaries in the remaining context/query truncations and replace
 invalid UTF-8 when encoding LLM/search JSON. Keep WandaSearchCandidates for the

@@ -2,7 +2,8 @@
 # Exercise both optional extensions using a local deterministic provider.
 set -euo pipefail
 FIXTURES="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../fixtures" && pwd)"
-for name in settings provider integration utf8; do
+docker compose exec -T opensearch bin/opensearch-plugin list | grep -Fx opensearch-knn
+for name in settings provider integration utf8 opensearch; do
   docker compose cp "$FIXTURES/wanda-$name.php" "mediawiki:/tmp/wanda-$name.php"
 done
 docker compose exec -T mediawiki sh -eu -c '
@@ -20,4 +21,8 @@ docker compose exec -T mediawiki sh -eu -c '
   MW_TEST_WANDA=1 php maintenance/run.php update --quick
   printf '\''require "/tmp/wanda-integration.php";\n'\'' |
     MW_TEST_WANDA=1 php maintenance/run.php eval
+  printf '\''require "/tmp/wanda-opensearch.php";\n'\'' |
+    MW_TEST_WANDA=1 MW_TEST_WANDA_SEARCH=1 php maintenance/run.php eval
 '
+# The same server must still answer the existing CirrusSearch query.
+bash "$(dirname -- "${BASH_SOURCE[0]}")/23-cirrus-search.sh"

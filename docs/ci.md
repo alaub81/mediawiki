@@ -57,6 +57,9 @@ sitemaps, short URLs, upload response headers, loaded extensions/skins, page
 creation, Memcached, site information, CirrusSearch indexing/search, rendered
 pages, RottenLinks, antivirus rejection and the MemcachePHP proxy. Database
 authentication is now a mandatory SQL query rather than an optional TCP ping.
+Wanda/WandaScore checks use a local provider, including real page indexing and
+vector retrieval on the same OpenSearch server. The suite checks the k-NN plugin
+and repeats the CirrusSearch query afterward.
 The existing upstream-patch warning remains visible.
 
 The generated stack uses `tests/e2e.env`, disposable credentials, loopback ports,
@@ -69,8 +72,8 @@ The test override is for use with the root-level base file, not standalone.
 Production/development/setup Compose files retain their application behavior.
 Diagnostics are collected and the temporary stack is removed even after a test
 failure. Abrupt VM termination still relies on the ephemeral runner's lifecycle.
-Elasticsearch is started with the existing full profile; no real external AI API
-is called. These tests do not replace a production-data upgrade rehearsal.
+Wanda shares OpenSearch with CirrusSearch; no real external AI API is called.
+These tests do not replace a production-data upgrade rehearsal.
 
 ## Vulnerability evidence and gate
 

@@ -143,10 +143,6 @@ class DependencyConfigTests(unittest.TestCase):
                 "docker-registry.wikimedia.org/repos/search-platform/cirrussearch-opensearch-image",
                 "opensearch",
             ),
-            "ELASTICSEARCH_VERSION": (
-                "docker.elastic.co/elasticsearch/elasticsearch",
-                "elasticsearch",
-            ),
         }
         example = (ROOT / ".env.example").read_text()
         defaults = {
@@ -196,10 +192,6 @@ class DependencyConfigTests(unittest.TestCase):
             "docker-registry.wikimedia.org/repos/search-platform/cirrussearch-opensearch-image": (
                 ["v1.3.20-12", "v1.3.99-123"],
                 ["v2.0.0-1", "v1.4.0-1", "latest"],
-            ),
-            "docker.elastic.co/elasticsearch/elasticsearch": (
-                ["8.19.21", "8.19.99"],
-                ["8.20.0", "9.0.0", "latest"],
             ),
         }
         for package, (accepted, rejected) in cases.items():

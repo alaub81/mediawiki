@@ -11,7 +11,7 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-PROFILES = ((), ("clamav",), ("elasticsearch",), ("clamav", "elasticsearch"))
+PROFILES = ((), ("clamav",))
 STACKS = {
     "production": ("compose.yml", "compose.config.yml"),
     "development": ("compose.yml", "compose.config.yml", "compose.dev.yml"),
@@ -145,7 +145,7 @@ class ComposeTests(unittest.TestCase):
 
     def test_example_image_versions_are_optional_compose_overrides(self):
         files = STACKS["production"]
-        profiles = ("clamav", "elasticsearch")
+        profiles = ("clamav",)
         with tempfile.TemporaryDirectory() as temporary:
             fixture = Path(temporary) / "compose.env"
             fixture.write_text("")
@@ -157,15 +157,16 @@ class ComposeTests(unittest.TestCase):
             )
             fixture.write_text(
                 re.sub(
-                    r"^# ELASTICSEARCH_VERSION=\S+$",
-                    "ELASTICSEARCH_VERSION=8.19.1",
+                    r"^# OPENSEARCH_VERSION=\S+$",
+                    "OPENSEARCH_VERSION=v1.3.20-11",
                     (ROOT / ".env.example").read_text(),
                     flags=re.MULTILINE,
                 )
             )
-            overridden = resolve(files, profiles, env_file=fixture)["services"]["elasticsearch"]
+            overridden = resolve(files, profiles, env_file=fixture)["services"]["opensearch"]
         self.assertEqual(
-            overridden["image"], "docker.elastic.co/elasticsearch/elasticsearch:8.19.1"
+            overridden["image"],
+            "docker-registry.wikimedia.org/repos/search-platform/cirrussearch-opensearch-image:v1.3.20-11",
         )
 
     def test_default_env_discovery_switches_builds_and_keeps_project_identity(self):

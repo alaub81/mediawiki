@@ -161,7 +161,7 @@ have been replaced with paths because the staged migration moved the code.
 - [ ] Run the isolated MemcachePHP security regression in CI to catch escaping, CSRF, GET mutation, key-validation and Basic Auth regressions.
 - [ ] Test installer/update idempotence: repeat the setup/update path, check errors and duplicate config lines. Config persistence and container recreation remain separate P0 concerns.
 - [ ] Add generated temporary secrets and secrets-overlay Compose validation to the profile matrix, then a runtime startup test. First ensure sanitized templates/overlay are tracked.
-- [ ] Test Wanda/Elasticsearch beyond service startup: connection and configuration at minimum. An external AI API test requires an explicitly dedicated secret and separate optional job.
+- [ ] Test Wanda 4 indexing and vector retrieval on the shared OpenSearch service with representative production content. CI uses a local deterministic provider; an external AI API test requires an explicitly dedicated secret and separate optional job.
 - [ ] Make database authentication mandatory; missing clients or invalid credentials must fail rather than merely proving a TCP port is open.
 - [ ] Define Trivy blocking severities explicitly and upload SARIF independently of gate success.
 - [ ] Always capture bounded Compose status/log diagnostics on E2E failure and upload artifacts, including failures outside API waiting.

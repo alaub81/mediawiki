@@ -105,7 +105,7 @@ directories before starting the services.
 
 The example labels every application service with `autoheal: "true"` and
 `com.centurylinklabs.watchtower.enable: "true"`, including
-ClamAV and Elasticsearch when their profiles are enabled. It relies on an
+ClamAV when its profile is enabled. It relies on an
 Autoheal service already running in another stack and configured to monitor
 `autoheal=true` labels. That service restarts labelled containers when their
 existing healthcheck reports `unhealthy`. See the
