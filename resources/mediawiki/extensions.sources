@@ -10,7 +10,7 @@ HitCounters https://github.com/wikimedia/mediawiki-extensions-HitCounters branch
 TopTenPages https://github.com/wikimedia/mediawiki-extensions-TopTenPages branch REL1_46
 intersection https://github.com/wikimedia/mediawiki-extensions-intersection branch REL1_46
 WikiSEO https://github.com/wikimedia/mediawiki-extensions-WikiSEO branch REL1_46
-WandaScore https://github.com/wikimedia/mediawiki-extensions-WandaScore commit master 743682a88dd1b1f61c028944d74960d13b9feac7
+WandaScore https://github.com/wikimedia/mediawiki-extensions-WandaScore commit master 2a629e1cc053de0885442511aba8485fddc56c89
 WikiCategoryTagCloud https://github.com/wikimedia/mediawiki-extensions-WikiCategoryTagCloud branch REL1_46
 CookieConsent https://github.com/wikimedia/mediawiki-extensions-CookieConsent tag v2.2.0
 ExternalData https://github.com/wikimedia/mediawiki-extensions-ExternalData tag 3.7.3
