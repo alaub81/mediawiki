@@ -106,7 +106,8 @@ upstream produce the existing redundant-patch warning. The E2E suite additionall
 loads Wanda and WandaScore in a CLI-only test configuration, updates their schemas
 and exercises real API calls against a loopback Ollama fixture. It requires one
 chat response and five scoring factors from the fixture, then verifies database
-caching. It uses synthetic pages, no live API key, and no external LLM service.
+caching. It also checks that every Codex icon named in the Wanda manifest exists
+in the bundled Codex version. It uses synthetic pages, no live API key, and no external LLM service.
 Provider-specific behavior and answer quality remain outside this test.
 
 These Git sources do not provide Dependabot security-alert coverage for extension

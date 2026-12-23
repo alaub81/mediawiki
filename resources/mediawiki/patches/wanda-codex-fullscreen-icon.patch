@@ -1,0 +1,62 @@
+Wanda 3.1.0 (master @ 34458a1f8b2a): use the current Codex name of the fullscreen icon
+
+Wanda requests cdxIconFullScreen, which Codex in MediaWiki 1.46 does not know
+(it is cdxIconFullscreen). The icon stays undefined: CdxIcon throws while the
+floating chat is mounted and the maximize button has no symbol.
+Still present in Wanda 4.0.0.
+
+Apply from the MediaWiki root: patch -p1 -d /var/www/html < wanda-codex-fullscreen-icon.patch
+
+diff --git a/extensions/Wanda/extension.json b/extensions/Wanda/extension.json
+index c72c9b1..f89a2f7 100644
+--- a/extensions/Wanda/extension.json
++++ b/extensions/Wanda/extension.json
+@@ -65,7 +65,7 @@
+ 					"callbackParam": [
+ 						"cdxIconClose",
+ 						"cdxIconExitFullscreen",
+-						"cdxIconFullScreen",
++						"cdxIconFullscreen",
+ 						"cdxIconImage",
+ 						"cdxIconSpeechBubbles",
+ 						"cdxIconTrash"
+@@ -189,7 +189,7 @@
+ 					"callbackParam": [
+ 						"cdxIconClose",
+ 						"cdxIconExitFullscreen",
+-						"cdxIconFullScreen",
++						"cdxIconFullscreen",
+ 						"cdxIconImage",
+ 						"cdxIconSpeechBubbles",
+ 						"cdxIconTrash"
+diff --git a/extensions/Wanda/resources/components/FloatingChat.vue b/extensions/Wanda/resources/components/FloatingChat.vue
+index b42b92a..27d8e3f 100644
+--- a/extensions/Wanda/resources/components/FloatingChat.vue
++++ b/extensions/Wanda/resources/components/FloatingChat.vue
+@@ -34,7 +34,7 @@
+             :title="maximizeLabel"
+             @click="maximized = !maximized"
+           >
+-            <cdx-icon :icon="maximized ? cdxIconExitFullscreen : cdxIconFullScreen"></cdx-icon>
++            <cdx-icon :icon="maximized ? cdxIconExitFullscreen : cdxIconFullscreen"></cdx-icon>
+           </cdx-button>
+           <cdx-button
+             class="wanda-close-btn"
+@@ -286,7 +286,7 @@
+ 
+ <script>
+ const { CdxButton, CdxTextArea, CdxProgressBar, CdxCheckbox, CdxDialog, CdxTextInput, CdxIcon, CdxAccordion, CdxLookup, CdxInfoChip } = require( '../../codex.js' );
+-const { cdxIconClose, cdxIconExitFullscreen, cdxIconFullScreen, cdxIconImage, cdxIconSpeechBubbles, cdxIconTrash } = require( '../../icons.json' );
++const { cdxIconClose, cdxIconExitFullscreen, cdxIconFullscreen, cdxIconImage, cdxIconSpeechBubbles, cdxIconTrash } = require( '../../icons.json' );
+ const { ref } = require( 'vue' );
+ const EditReview = require( './EditReview.vue' );
+ const WelcomeTypewriter = require( './WelcomeTypewriter.vue' );
+@@ -362,7 +362,7 @@ module.exports = exports = {
+       showConfidenceScore: !!mw.config.get( 'WandaShowConfidenceScore' ),
+       cdxIconClose: cdxIconClose,
+       cdxIconExitFullscreen: cdxIconExitFullscreen,
+-      cdxIconFullScreen: cdxIconFullScreen,
++      cdxIconFullscreen: cdxIconFullscreen,
+       cdxIconImage: cdxIconImage,
+       cdxIconSpeechBubbles: cdxIconSpeechBubbles,
+       cdxIconTrash: cdxIconTrash,

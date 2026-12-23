@@ -38,6 +38,22 @@ if ( (int)( $cached['wandascore']['overall_score'] ?? 0 ) !== 87 ||
     count( file( '/tmp/wanda-provider-requests.jsonl' ) ) !== 6 ) {
     throw new RuntimeException( 'WandaScore cache failed or called the provider again' );
 }
+// Codex silently drops unknown icon names, which breaks the chat UI in the browser.
+$manifest = json_decode( file_get_contents( MW_INSTALL_PATH . '/extensions/Wanda/extension.json' ), true );
+$icons = [];
+array_walk_recursive( $manifest, static function ( $value ) use ( &$icons ): void {
+    if ( is_string( $value ) && str_starts_with( $value, 'cdxIcon' ) ) {
+        $icons[$value] = true;
+    }
+} );
+if ( !$icons ) {
+    throw new RuntimeException( 'No Codex icons found in the Wanda manifest' );
+}
+$known = $call( [ 'action' => 'query', 'list' => 'codexicons', 'names' => implode( '|', array_keys( $icons ) ) ] );
+$missing = array_diff_key( $icons, $known['query']['codexicons'] ?? [] );
+if ( $missing ) {
+    throw new RuntimeException( 'Unknown Codex icons requested by Wanda: ' . implode( ', ', array_keys( $missing ) ) );
+}
 require __DIR__ . '/wanda-utf8.php';
 echo 'PASS Wanda + WandaScore: authenticated chat, five factors, UTF-8 response and cache; local provider only', PHP_EOL;
 } catch ( \Throwable $error ) {

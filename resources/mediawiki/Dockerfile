@@ -74,6 +74,8 @@ RUN set -eux; \
 COPY patches/relatedarticles-private-wiki.patch /tmp/relatedarticles-private-wiki.patch
 # Wanda: UTF-8-safe truncation of the LLM context (OpenAI HTTP 400 with umlauts).
 COPY patches/wanda-utf8-truncation.patch /tmp/wanda-utf8-truncation.patch
+# Wanda: current Codex name of the fullscreen icon (console errors, empty maximize button).
+COPY patches/wanda-codex-fullscreen-icon.patch /tmp/wanda-codex-fullscreen-icon.patch
 # Backport semantic snippet escaping while retaining CirrusSearch REL1_46.
 COPY patches/cirrussearch-semantic-escaping.patch /tmp/cirrussearch-semantic-escaping.patch
 
@@ -96,6 +98,7 @@ RUN set -eux; \
     }; \
     apply_patch /tmp/relatedarticles-private-wiki.patch; \
     apply_patch /tmp/wanda-utf8-truncation.patch; \
+    apply_patch /tmp/wanda-codex-fullscreen-icon.patch; \
     apply_patch /tmp/cirrussearch-semantic-escaping.patch; \
     apt-get purge -y --auto-remove patch; \
     apt-get clean; \
