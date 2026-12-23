@@ -68,6 +68,11 @@ asking Trivy to inspect a child ID that the daemon cannot resolve directly.
 
 Both platform digests are checked in the final index. This pipeline publishes
 runtime platform manifests; it does not claim separate SBOM/provenance attachment.
+Registry manifest reads during staging and publication retry failed Docker
+requests up to five times, with waits of 2, 4, 8 and 16 seconds. This tolerates
+delayed visibility immediately after a successful push. Each retry reads the same
+reference; images are not rebuilt or pushed again. Invalid responses and identity
+mismatches still fail, and exhausted retries cannot produce a success receipt.
 Cross-repository alias updates cannot be atomic: a registry failure during final
 promotion can leave one image updated. No successful GitHub release is created
 in that case; repair/rerun the failed publication before announcing completion.

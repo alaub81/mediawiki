@@ -9,6 +9,7 @@ import re
 import subprocess
 import tarfile
 import tempfile
+import time
 
 from release_plan import build_paths
 
@@ -18,6 +19,28 @@ DIGEST = re.compile(r"sha256:[a-f0-9]{64}")
 
 def run(*args, **kwargs):
     return subprocess.check_output(args, text=True, **kwargs).strip()
+
+
+def inspect_registry(reference, execute=run, *, raw=False):
+    # A successful push can precede visibility at the registry's read endpoint.
+    command = ("docker", "buildx", "imagetools", "inspect", reference)
+    command += ("--raw",) if raw else ("--format", "{{json .Manifest}}")
+    for attempt in range(5):
+        try:
+            output = execute(*command)
+        except subprocess.CalledProcessError:
+            if attempt == 4:
+                raise
+            delay = 2 ** (attempt + 1)
+            print(
+                f"Registry inspection failed for {reference}; retrying in {delay}s "
+                f"(attempt {attempt + 1}/5)",
+                flush=True,
+            )
+            time.sleep(delay)
+        else:
+            # Invalid JSON and identity mismatches must still fail immediately.
+            return json.loads(output)
 
 
 def local_tag(image, arch):
@@ -188,22 +211,12 @@ def stage(release, arch, reports, execute=run):
             execute("docker", "push", "--platform", f"linux/{arch}", staging)
         else:
             execute("docker", "push", staging)
-        manifest = json.loads(
-            execute(
-                "docker",
-                "buildx",
-                "imagetools",
-                "inspect",
-                staging,
-                "--format",
-                "{{json .Manifest}}",
-            )
-        )
+        manifest = inspect_registry(staging, execute)
         digest = manifest.get("digest", "")
         if not DIGEST.fullmatch(digest):
             raise ValueError("Invalid pushed platform digest")
         reference = f"{entry['repository']}@{digest}"
-        raw = json.loads(execute("docker", "buildx", "imagetools", "inspect", reference, "--raw"))
+        raw = inspect_registry(reference, execute, raw=True)
         observed = digest if checked["kind"] == "manifest" else raw.get("config", {}).get("digest")
         if observed != checked.get("config_id", checked.get("manifest_id", checked["id"])):
             raise ValueError("Registry config/manifest differs from the scanned image")

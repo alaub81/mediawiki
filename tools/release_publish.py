@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 import re
 
-from release_platform import DIGEST, run
+from release_platform import DIGEST, inspect_registry, run
 from release_tags import select_tags
 
 
@@ -68,9 +68,7 @@ def publish(release, receipts, repository, output, execute=run):
         name = entry["image"]
         references = [platforms[arch][name]["reference"] for arch in ("amd64", "arm64")]
         for arch, reference in zip(("amd64", "arm64"), references):
-            raw = json.loads(
-                execute("docker", "buildx", "imagetools", "inspect", reference, "--raw")
-            )
+            raw = inspect_registry(reference, execute, raw=True)
             checked = platforms[arch][name]["checked"]
             observed = (
                 reference.rsplit("@", 1)[1]
@@ -83,11 +81,7 @@ def publish(release, receipts, repository, output, execute=run):
                 raise ValueError("Staged digest no longer matches validated image")
         tag = f"{entry['repository']}:checked-{os.environ['GITHUB_RUN_ID']}-{os.environ.get('GITHUB_RUN_ATTEMPT', '1')}-{release['ref'][1:]}"
         execute("docker", "buildx", "imagetools", "create", "--tag", tag, *references)
-        manifest = json.loads(
-            execute(
-                "docker", "buildx", "imagetools", "inspect", tag, "--format", "{{json .Manifest}}"
-            )
-        )
+        manifest = inspect_registry(tag, execute)
         found = {
             (m.get("platform", {}).get("architecture"), m.get("digest"))
             for m in manifest.get("manifests", [])

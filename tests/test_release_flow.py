@@ -12,7 +12,7 @@ import unittest
 from unittest.mock import patch
 
 from release_plan import plan_images
-from release_platform import exported_config, identity, prepare, stage, validate
+from release_platform import exported_config, identity, inspect_registry, prepare, stage, validate
 from release_publish import collect, publish, remote_sha
 
 
@@ -99,6 +99,74 @@ class ReleaseFlowTests(unittest.TestCase):
         self.assertTrue((self.directory / "platform-published.json").is_file())
         self.assertEqual(len([c for c in self.commands if c[:2] == ("docker", "push")]), 2)
         self.assertFalse(any("build" in c or ":latest" in " ".join(c) for c in self.commands))
+
+    def test_registry_reads_retry_the_same_tag_or_digest_after_temporary_failures(self):
+        for raw in (False, True):
+            with self.subTest(raw=raw):
+                reference = "ghcr.io/owner/image" + (
+                    "@" + self.digests["amd64"] if raw else ":checked-123-amd64"
+                )
+                command = ("docker", "buildx", "imagetools", "inspect", reference)
+                command += ("--raw",) if raw else ("--format", "{{json .Manifest}}")
+                manifest = {"config": {"digest": self.identifier}}
+                with (
+                    patch("release_platform.time.sleep") as sleep,
+                    patch(
+                        "release_platform.run",
+                        side_effect=[
+                            subprocess.CalledProcessError(1, command, output="not found"),
+                            subprocess.CalledProcessError(
+                                1, command, output="registry unavailable"
+                            ),
+                            json.dumps(manifest),
+                        ],
+                    ) as execute,
+                ):
+                    self.assertEqual(inspect_registry(reference, execute, raw=raw), manifest)
+                self.assertEqual([call.args for call in execute.call_args_list], [command] * 3)
+                self.assertEqual([call.args for call in sleep.call_args_list], [(2,), (4,)])
+
+    def test_staging_waits_for_registry_visibility_without_rebuilding_or_repushing(self):
+        validate(self.release, "amd64", self.directory, self.directory, self.execute)
+        attempts = {}
+
+        def execute(*args, **kwargs):
+            if args[:4] == ("docker", "buildx", "imagetools", "inspect"):
+                attempts[args] = attempts.get(args, 0) + 1
+                if attempts[args] == 1:
+                    raise subprocess.CalledProcessError(1, args, output="not found")
+            return self.execute(*args, **kwargs)
+
+        with patch.dict(os.environ, GITHUB_RUN_ID="123"), patch("release_platform.time.sleep"):
+            stage(self.release, "amd64", self.directory, execute)
+        published = json.loads((self.directory / "platform-published.json").read_text())
+        self.assertEqual(set(published["images"]), {"mediawiki", "memcachephp"})
+        self.assertTrue(all(count == 2 for count in attempts.values()))
+        self.assertEqual(len([c for c in self.commands if c[:2] == ("docker", "push")]), 2)
+        self.assertFalse(any("build" in c or ":latest" in " ".join(c) for c in self.commands))
+
+    def test_persistent_registry_failure_cannot_create_a_publication_receipt(self):
+        validate(self.release, "amd64", self.directory, self.directory, self.execute)
+
+        def execute(*args, **kwargs):
+            if args[:4] == ("docker", "buildx", "imagetools", "inspect"):
+                raise subprocess.CalledProcessError(1, args, output="not found")
+            return self.execute(*args, **kwargs)
+
+        with (
+            patch.dict(os.environ, GITHUB_RUN_ID="123"),
+            patch("release_platform.time.sleep") as sleep,
+        ):
+            with self.assertRaises(subprocess.CalledProcessError):
+                stage(self.release, "amd64", self.directory, execute)
+        self.assertEqual([call.args for call in sleep.call_args_list], [(2,), (4,), (8,), (16,)])
+        self.assertFalse((self.directory / "platform-published.json").exists())
+
+    def test_malformed_registry_response_is_not_retried(self):
+        with patch("release_platform.time.sleep") as sleep:
+            with self.assertRaises(json.JSONDecodeError):
+                inspect_registry("ghcr.io/owner/image:checked", lambda *args: "invalid JSON")
+        sleep.assert_not_called()
 
     def test_wrong_plan_changed_local_id_or_registry_mismatch_cannot_succeed(self):
         validate(self.release, "amd64", self.directory, self.directory, self.execute)
