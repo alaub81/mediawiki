@@ -453,7 +453,7 @@ unset( $wandaEnabled );
 #    'bureaucrat',
 #    'interface-admin'
 #];
-# comming in 1.47
+# Optional enforcement settings available since 1.47
 #$wgOATHAuth2FAForAllWarnings = true;
 #$wgOATHAuthEnforce2FAForAll = true;
 # Enable Passkeys

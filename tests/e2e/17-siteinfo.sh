@@ -9,6 +9,12 @@ set -Eeuo pipefail
 OUT="$(curl -fsS "http://localhost:${MW_HTTP_PORT}/api.php?action=query&meta=siteinfo&format=json")"
 actual_server="$(jq -r '.query.general.server // empty' <<<"$OUT")"
 actual_sitename="$(jq -r '.query.general.sitename // empty' <<<"$OUT")"
+expected_version="$(docker compose exec -T mediawiki printenv MEDIAWIKI_VERSION | tr -d '\r')"
+actual_version="$(jq -r '.query.general.generator // empty' <<<"$OUT")"
+if [ "$actual_version" != "MediaWiki $expected_version" ]; then
+  echo "::error::API reports '$actual_version', expected 'MediaWiki $expected_version'"
+  exit 1
+fi
 
 if [ -z "$actual_server" ]; then
   echo "::error::no server in siteinfo"

@@ -1,13 +1,13 @@
 # LHlab wiki — MediaWiki Docker Stack
 
-A customizable Docker Compose stack from **LHlab wiki**, based on MediaWiki 1.46 with MariaDB, OpenSearch, CirrusSearch, Elastica, Memcached, ClamAV, scheduled maintenance jobs, and a custom MediaWiki image.
+A customizable Docker Compose stack from **LHlab wiki**, based on MediaWiki 1.47.1 with MariaDB, OpenSearch, CirrusSearch, Elastica, Memcached, ClamAV, scheduled maintenance jobs, and a custom MediaWiki image.
 
 ## Included services
 
-- **MediaWiki 1.46** with Apache and PHP
+- **MediaWiki 1.47.1** with Apache and PHP
 - **MariaDB 12.3 LTS** as the database
 - **OpenSearch 1.3.20** as the CirrusSearch backend
-- **CirrusSearch** and **Elastica** from the MediaWiki `REL1_46` branches
+- **CirrusSearch** and **Elastica** from the MediaWiki `REL1_47` branches
 - **Memcached** and the MemcachePHP administration UI
 - **ClamAV** for upload scanning (optional `clamav` profile)
 - **Wanda 4.0.0** shares OpenSearch with CirrusSearch and uses its own vector index
@@ -20,7 +20,10 @@ and [Wanda and OpenSearch](#wanda-and-opensearch).
 
 ## Important compatibility information
 
-MediaWiki 1.46 and its matching CirrusSearch branch expect OpenSearch 1.3. Do not replace the configured image with an arbitrary OpenSearch 2.x or 3.x image.
+CirrusSearch `REL1_47` still supports the configured Wikimedia OpenSearch 1.3 image,
+but upstream deprecates that backend for this release. A future backend upgrade
+needs matching Wikimedia plugins and a separate index migration; changing only
+the OpenSearch tag is insufficient.
 
 This stack uses the Wikimedia OpenSearch image containing the search plugins expected by CirrusSearch:
 
@@ -29,6 +32,9 @@ docker-registry.wikimedia.org/repos/search-platform/cirrussearch-opensearch-imag
 ```
 
 The image is primarily intended for `linux/amd64`. On Apple Silicon, Docker may require amd64 emulation or a locally built Wikimedia OpenSearch image.
+
+See the [1.47 upgrade checklist](#production-upgrade-from-146x-to-1471) before
+upgrading an existing wiki, especially the new Parsoid default.
 
 ## Included MediaWiki extensions
 
@@ -61,7 +67,7 @@ The build downloads these extensions from the public Wikimedia GitHub mirrors
 Miraheze GitHub repository. The per-extension installation policy is recorded in
 [`resources/mediawiki/extensions.sources`](resources/mediawiki/extensions.sources):
 
-- Ten extensions follow the matching `REL1_46` branch.
+- Ten extensions follow the matching `REL1_47` branch.
 - Description2 uses release `0.5.0`, CookieConsent uses `v2.2.0`, and ExternalData
   uses `3.7.3`.
 - Wanda 4.0.0, its WandaScore client and RottenLinks 2.3.0 use reviewed commit
@@ -82,7 +88,7 @@ Existing Wanda configurations must use `$wgWandaSearchEngineUrl` instead of
 settings use the new name. These clones do not require Gerrit access.
 See [dependency updates](docs/dependencies.md) for the policy and compatibility tests.
 
-CirrusSearch stays on `REL1_46`. The image applies a local backport of upstream
+CirrusSearch stays on `REL1_47`. The image applies a local backport of upstream
 commit `fe24bd12cb4ebe8870198d47931bfe53028fae14` to escape raw semantic search
 snippets while preserving highlighting. The build rejects conflicting patches
 and accepts the correction if it is already present upstream.
@@ -804,6 +810,44 @@ Tuesday refreshes rebuild the newest stable tag. Manual runs with `rebuild_tags=
 can refresh additional recent tags. HIGH findings appear in scan logs and reports.
 Only fixable CRITICAL findings block publication on vulnerability grounds. See [release operation and recovery](docs/releases.md).
 
+## Production upgrade from 1.46.x to 1.47.1
+
+The image now uses MediaWiki **1.47.1** and all ten release-branch extensions use
+`REL1_47`. Independent extension releases and reviewed Wanda/WandaScore/RottenLinks
+commits retain their existing versions. See the [upgrade review](docs/mediawiki-1.47-upgrade.md)
+for release-note implications, the review of the four existing patches and the
+version-specific Guzzle requirement correction needed by the official 1.47.1 image.
+
+1. Back up the database, uploaded files and live `LocalSettings.php`. Keep the
+   existing Compose project, database credentials and named volumes.
+2. Stop MediaWiki for the maintenance window. Pull or build the new project
+   images from this checkout. `MW_VERSION=1.47` selects the project's published
+   `1.47` images only after a project release has published that alias; it is not
+   the Docker Hub base-image tag. Use the local-build overlay to test unpublished
+   changes. Select the matching MemcachePHP project release if explicitly pinned.
+3. Review the existing settings against the [1.47 checklist](docs/mediawiki-1.47-upgrade.md).
+   Parsoid becomes the default parser. Test extension-generated content and, if
+   needed, explicitly set `$wgUseParsoidParser = false;` in the live settings.
+   If anonymous `createaccount` is disabled, explicitly disable `autocreateaccount`
+   as well. Preserve site-specific access rules and secrets.
+4. Recreate MediaWiki with `MW_AUTO_UPDATE=true` for a controlled startup. Verify
+   the database updater succeeds before serving traffic. Recreating PHP also
+   clears APCu from the previous release. Run the updater with Wanda/WandaScore
+   enabled too if those extensions are used in production.
+5. Rebuild CirrusSearch indexes with
+   `docker compose --env-file .env exec -T mediawiki /usr/local/bin/generate-opensearch-index.sh`.
+   The configured OpenSearch 1.3 image and its volume remain usable for this
+   release. Plan its replacement separately because upstream now deprecates it.
+6. Restore `MW_AUTO_UPDATE=false`, recreate MediaWiki and check `Special:Version`,
+   login, page edits/rendering, extension tags, search, uploads, scheduled jobs and
+   optional Wanda. Keep backups for database rollback; changing the image tag
+   alone does not undo a schema migration.
+
+Renovate now accepts Docker tags from `1.47.x`, including `1.47.2`, while excluding
+`1.48` and prereleases. The Monday window and three-day release age still apply.
+A source-only MediaWiki release cannot update this Docker-based dependency until
+its image tag exists.
+
 ## Production upgrade from 1.45.x to 1.46
 
 This checklist covers the changes since `v1.45.5`. Keep the existing production Compose project, database volume, uploaded files, and `LocalSettings.php`; do not replace the live settings file with the example or run `docker compose down -v`.
@@ -835,13 +879,13 @@ The [MediaWiki 1.46 upgrade notes](https://www.mediawiki.org/wiki/Release_notes/
 When upgrading to another MediaWiki branch:
 
 1. Update the MediaWiki base-image version.
-2. Review the matching `RELx_xx` branch or tested commit for each extension. Check build logs for branch fallbacks; the current fallback to `main`/default HEAD is not a compatibility guarantee.
+2. Review the matching `RELx_xx` branch or tested commit for each extension. The installer fails if a declared branch is missing; it never falls back to `main` or default HEAD.
 3. Check the CirrusSearch compatibility requirements before changing the OpenSearch version.
 4. Enable `MW_AUTO_UPDATE=true` for the first controlled startup.
 5. After the MediaWiki schema update succeeds, set `MW_AUTO_UPDATE=false` again.
 6. Rebuild the CirrusSearch index when required by the CirrusSearch upgrade notes.
 
-Do not combine MediaWiki 1.46 with CirrusSearch or Elastica from `master`.
+Use CirrusSearch and Elastica from `REL1_47` with MediaWiki 1.47; do not use `master`.
 
 ## Troubleshooting
 
@@ -875,7 +919,7 @@ The environment variable must be named `OPENSEARCH_JAVA_OPTS`:
 
 ### CirrusSearch reports `Elastica\Client` as missing
 
-Ensure that Elastica and CirrusSearch were installed from the MediaWiki 1.46 release branches and that their Composer dependencies were installed during the image build.
+Ensure that Elastica and CirrusSearch were installed from the MediaWiki 1.47 release branches and that their Composer dependencies were installed during the image build.
 
 ### Search results are empty after migration
 

@@ -30,7 +30,7 @@ and [Renovate scheduling documentation](https://docs.renovatebot.com/key-concept
 | Supercronic | Download URL in `resources/mediawiki/Dockerfile`; covers both target architectures. |
 | Base images | Renovate reads the Dockerfile `FROM` references. |
 | Compose service images | Each dependency PR updates the fallback in `compose.yml` and `compose.setup.yml` and the matching values in `.env.example` and `.env.secrets`. CI checks all four declarations and runs the stack on amd64 and arm64 using the same Compose defaults. |
-| MediaWiki | Remains on the tested `1.46` line; moving to another line requires a compatibility review and a configuration change. |
+| MediaWiki | Tracks the `1.47` line, including patch updates such as `1.47.2`; moving to another line requires a compatibility review and a configuration change. |
 | MariaDB | Renovate reads the numeric tags published with the official `lts` alias. The tag catalog has no release timestamps, so the three-day release delay does not apply to this lookup. |
 | CirrusSearch OpenSearch | Remains on Wikimedia's `v1.3.x-build` images. Releases without a registry timestamp can enter review without the three-day delay. |
 | ClamAV and Memcached | Track numbered Debian ClamAV images and numbered Memcached Alpine images. |
@@ -39,7 +39,9 @@ and [Renovate scheduling documentation](https://docs.renovatebot.com/key-concept
 Docker packages are otherwise separate, so unrelated services do not share one
 large update PR. Major updates require manual review; majors outside the explicit
 compatibility ranges are not proposed until the range is changed deliberately.
-Do not interpret a quiet dashboard as proof that every upstream major is allowed.
+Do not interpret a quiet dashboard as proof that every upstream release line is allowed.
+MediaWiki is tracked through Docker tags, so a source release such as 1.47.2
+becomes an update candidate only once the corresponding Docker tag is published.
 Values set in a local `.env` take precedence over the tested Compose defaults.
 Leave a service's version variable unset to follow the default from the checkout.
 The `.env.example` image versions are commented by default. Keep the
@@ -62,15 +64,15 @@ and records all resolved commits at `/usr/local/share/mediawiki-extension-commit
 
 | Extensions | Installation policy | Reason |
 | --- | --- | --- |
-| CirrusSearch, Elastica, RelatedArticles, MobileFrontend, intersection | `branch REL1_46` | Their current master manifests require MediaWiki 1.48. CirrusSearch and Elastica must match the MediaWiki/search backend release line. |
-| WikiCategoryTagCloud | `branch REL1_46` | Upstream declares a release-branch compatibility policy; the old special pin was retired after the MW 1.45 fix. |
-| Lockdown, HitCounters, TopTenPages, WikiSEO | `branch REL1_46` | Conservative continuation of the working release line; no requirement to use master. TopTenPages depends on HitCounters and is marked unmaintained in its documentation. |
+| CirrusSearch, Elastica, RelatedArticles, MobileFrontend, intersection | `branch REL1_47` | Their current master manifests require MediaWiki 1.48. CirrusSearch and Elastica must match the MediaWiki/search backend release line. |
+| WikiCategoryTagCloud | `branch REL1_47` | Upstream declares a release-branch compatibility policy; the old special pin was retired after the MW 1.45 fix. |
+| Lockdown, HitCounters, TopTenPages, WikiSEO | `branch REL1_47` | Matching branches for the 1.47 release line; no requirement to use master. TopTenPages depends on HitCounters and is marked unmaintained in its documentation. |
 | Description2 | `tag 0.5.0` | Independent release, requires MW >=1.43; upstream maintains backward compatibility on master. |
 | CookieConsent | `tag v2.2.0` | Independent release, requires MW >=1.39; upstream maintains backward compatibility on master. |
-| ExternalData | `tag 3.7.3` | Independent security release, requires MW >=1.42; REL1_46 contains the older 3.6 series. |
-| Wanda | Reviewed `master` commit | REL1_46 contains Wanda 2.0.0, while the configuration and local UTF-8 patch use Wanda 4.0.0 with the shared OpenSearch service. |
+| ExternalData | `tag 3.7.3` | Independent security release, requires MW >=1.42; REL1_47 declares 3.7 without the explicit 3.7.3 release pin. |
+| Wanda | Reviewed `master` commit | REL1_47 contains Wanda 3.0.0, while the configuration and local UTF-8 patch use Wanda 4.0.0 with the shared OpenSearch service. |
 | WandaScore | Reviewed `master` commit | Its Wanda API call needs the source-selection interface used by Wanda 4. Both extensions are tested together. |
-| RottenLinks | Reviewed `main` commit | No REL1_46 branch or release tags; the selected 2.3.0 source supports MW >=1.46. |
+| RottenLinks | Reviewed `main` commit | No release tags; the selected 2.3.0 source supports MW >=1.46. |
 
 Sources: [MediaWiki compatibility policies](https://www.mediawiki.org/wiki/Compatibility#MediaWiki_extensions_and_skins),
 [CirrusSearch](https://www.mediawiki.org/wiki/Extension:CirrusSearch),
@@ -78,8 +80,9 @@ Sources: [MediaWiki compatibility policies](https://www.mediawiki.org/wiki/Compa
 [Description2](https://www.mediawiki.org/wiki/Extension:Description2),
 [CookieConsent](https://www.mediawiki.org/wiki/Extension:CookieConsent),
 [ExternalData installation](https://www.mediawiki.org/wiki/Extension:External_Data/Download_and_installation),
-and the repositories referenced by the manifest. The selection was checked
-against upstream manifests and tags on 2026-12-20.
+and the repositories referenced by the manifest. The release-branch selection was checked against upstream manifests on
+2026-12-24 for MediaWiki 1.47.1. Independent release/commit exceptions retain
+the previously reviewed sources. See the [1.47 upgrade and patch review](mediawiki-1.47-upgrade.md).
 
 Renovate uses `git-tags` for the three release entries and `git-refs` for the
 three commit exceptions. It updates digests only on their declared branch.

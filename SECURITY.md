@@ -4,7 +4,7 @@ This repository contains the Docker setup from **LHlab wiki**, including the cus
 
 ## Supported versions
 
-Security fixes are developed against the current `main` branch and, when appropriate, published in a new versioned image release. The currently documented MediaWiki release line is `1.46.x`. Older tags remain available, but fixes are not guaranteed to be backported to them. Please include the exact Git commit, release tag, or image tag in your report, regardless of the version affected.
+Security fixes are developed against the current `main` branch and, when appropriate, published in a new versioned image release. The currently documented MediaWiki release line is `1.47.x`. Older tags remain available, but fixes are not guaranteed to be backported to them. Please include the exact Git commit, release tag, or image tag in your report, regardless of the version affected.
 
 ## Report a vulnerability
 

@@ -1,6 +1,6 @@
 Wanda 4.0.0 (master @ 239a66757f38): use the current Codex name of the fullscreen icon
 
-Wanda requests cdxIconFullScreen, which Codex in MediaWiki 1.46 does not know
+Wanda requests cdxIconFullScreen, which Codex in MediaWiki 1.47 does not know
 (it is cdxIconFullscreen). The icon stays undefined: CdxIcon throws while the
 floating chat is mounted and the maximize button has no symbol.
 Still present in Wanda 4.0.0.
@@ -8,7 +8,6 @@ Still present in Wanda 4.0.0.
 Apply from the MediaWiki root: patch -p1 -d /var/www/html < wanda-codex-fullscreen-icon.patch
 
 diff --git a/extensions/Wanda/extension.json b/extensions/Wanda/extension.json
-index c72c9b1..f89a2f7 100644
 --- a/extensions/Wanda/extension.json
 +++ b/extensions/Wanda/extension.json
 @@ -65,7 +65,7 @@
@@ -30,7 +29,6 @@ index c72c9b1..f89a2f7 100644
  						"cdxIconSpeechBubbles",
  						"cdxIconTrash"
 diff --git a/extensions/Wanda/resources/components/FloatingChat.vue b/extensions/Wanda/resources/components/FloatingChat.vue
-index b42b92a..27d8e3f 100644
 --- a/extensions/Wanda/resources/components/FloatingChat.vue
 +++ b/extensions/Wanda/resources/components/FloatingChat.vue
 @@ -34,7 +34,7 @@
@@ -51,7 +49,7 @@ index b42b92a..27d8e3f 100644
  const { ref } = require( 'vue' );
  const EditReview = require( './EditReview.vue' );
  const WelcomeTypewriter = require( './WelcomeTypewriter.vue' );
-@@ -362,7 +362,7 @@ module.exports = exports = {
+@@ -362,7 +362,7 @@
        showConfidenceScore: !!mw.config.get( 'WandaShowConfidenceScore' ),
        cdxIconClose: cdxIconClose,
        cdxIconExitFullscreen: cdxIconExitFullscreen,

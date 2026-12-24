@@ -95,7 +95,7 @@ class DependencyConfigTests(unittest.TestCase):
                     self.assertEqual(len(digest), 1)
                     self.assertRegex(digest[0], r"^[a-f0-9]{40}$")
                 else:
-                    self.assertEqual((strategy, ref), ("branch", "REL1_46"))
+                    self.assertEqual((strategy, ref), ("branch", "REL1_47"))
                     self.assertFalse(digest)
                 expected_repository = (
                     "https://github.com/miraheze/RottenLinks"
@@ -186,7 +186,10 @@ class DependencyConfigTests(unittest.TestCase):
     def test_compatibility_ranges_reject_untested_versions(self):
         cases = {
             "ubuntu": (["24.04"], ["22.04", "26.04", "latest"]),
-            "mediawiki": (["1.46", "1.46.99"], ["1.45", "1.47", "2.0.0"]),
+            "mediawiki": (
+                ["1.47", "1.47.1", "1.47.2", "1.47.99"],
+                ["1.46", "1.46.6", "1.48", "1.48.0", "1.47.2-rc.1", "2.0.0"],
+            ),
             "clamav/clamav-debian": (["1.5.5"], ["1.5.5_base", "1.6.0-rc", "stable"]),
             "memcached": (["1.6.45-alpine"], ["1.6.45", "1.6.45-alpine3.24", "alpine"]),
             "docker-registry.wikimedia.org/repos/search-platform/cirrussearch-opensearch-image": (

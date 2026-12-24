@@ -1,0 +1,20 @@
+MediaWiki 1.47.1: match the Guzzle requirement to the bundled vendor release
+
+The official image ships Guzzle 7.18.0 while composer.json requires exactly
+7.17.0. The release notes also list 7.18.0. This mismatch prevents update.php
+from running, even in the unmodified official image. Correct only the 1.47.1
+requirement, retaining the supplied vendor code and the dependency checker.
+Later MediaWiki versions skip this patch and must pass the same build check.
+
+diff --git a/composer.json b/composer.json
+--- a/composer.json
++++ b/composer.json
+@@ -33,7 +33,7 @@
+ 		"ext-openssl": "*",
+ 		"ext-xml": "*",
+ 		"ext-xmlreader": "*",
+-		"guzzlehttp/guzzle": "7.17.0",
++		"guzzlehttp/guzzle": "7.18.0",
+ 		"justinrainbow/json-schema": "6.14.0",
+ 		"lcobucci/jwt": "5.6.2 || 5.7.0",
+ 		"mck89/peast": "1.18.3",

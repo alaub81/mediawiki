@@ -23,7 +23,9 @@ retained during the staged Repository Standard v1 migration.
 - [Scheduled jobs](../README.md#scheduled-jobs)
 - [ClamAV](../README.md#clamav)
 - [Memcached and MemcachePHP](../README.md#memcached-and-memcachephp)
-- [Production upgrade](../README.md#production-upgrade-from-145x-to-146)
+- [Production upgrade to 1.47.1](../README.md#production-upgrade-from-146x-to-1471)
+- [MediaWiki 1.47 release-note and local-patch review](mediawiki-1.47-upgrade.md)
+- [Earlier production upgrade to 1.46](../README.md#production-upgrade-from-145x-to-146)
 - [Troubleshooting](../README.md#troubleshooting)
 - [Security policy](../SECURITY.md)
 

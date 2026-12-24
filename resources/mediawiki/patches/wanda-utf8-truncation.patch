@@ -11,22 +11,20 @@ Regenerated against the pinned source so it applies without offsets or fuzz.
 Apply from the MediaWiki root: patch -p1 -d /var/www/html < wanda-utf8-truncation.patch
 
 diff --git a/extensions/Wanda/extension.json b/extensions/Wanda/extension.json
-index 3c2ccdfcf27888856e24bb742fa3dff95065a5b5..c72c9b14602d81298ff94d77e8b28c7e67e61256 100644
 --- a/extensions/Wanda/extension.json
 +++ b/extensions/Wanda/extension.json
-@@ -335,6 +335,7 @@
- 		"WandaSearchEngineUsername": null,
+@@ -336,6 +336,7 @@
  		"WandaSearchEnginePassword": null,
+ 		"WandaSearchEngineCAFile": null,
  		"WandaVectorSearchMinScore": 1.7,
 +		"WandaSearchCandidates": 10,
  		"WandaLLMMaxTokens": 1000,
  		"WandaLLMTemperature": "0.7",
  		"WandaLLMTimeout": 30,
 diff --git a/extensions/Wanda/includes/APIChat.php b/extensions/Wanda/includes/APIChat.php
-index bbc4350f09c51e9aa8e6625b8f2a96cbe0938669..7ac26712e2cc063609f73d7eedcd45de4d66e1c2 100644
 --- a/extensions/Wanda/includes/APIChat.php
 +++ b/extensions/Wanda/includes/APIChat.php
-@@ -753,7 +753,7 @@ class APIChat extends ApiBase {
+@@ -753,7 +753,7 @@
  					foreach ( $lines as $line ) {
  						$line = trim( $line );
  						if ( !empty( $line ) && !preg_match( '/^[\[\{]/', $line ) ) {
@@ -35,7 +33,7 @@ index bbc4350f09c51e9aa8e6625b8f2a96cbe0938669..7ac26712e2cc063609f73d7eedcd45de
  							break;
  						}
  					}
-@@ -838,7 +838,7 @@ class APIChat extends ApiBase {
+@@ -838,7 +838,7 @@
  					$text = $this->extractReadableHtmlText( $body );
  				}
  				if ( strlen( $text ) > 4000 ) {
@@ -44,7 +42,7 @@ index bbc4350f09c51e9aa8e6625b8f2a96cbe0938669..7ac26712e2cc063609f73d7eedcd45de
  				}
  				$urlParts[] = "--- From: " . $url . " ---\n" . trim( $text );
  			}
-@@ -1452,7 +1452,7 @@ class APIChat extends ApiBase {
+@@ -1452,7 +1452,7 @@
  		if ( $wikidataContext !== '' ) {
  			$wikidataBudget = min( $wikidataBudgetCap, $maxContextChars );
  			if ( strlen( $wikidataContext ) > $wikidataBudget ) {
@@ -53,7 +51,7 @@ index bbc4350f09c51e9aa8e6625b8f2a96cbe0938669..7ac26712e2cc063609f73d7eedcd45de
  			}
  		}
  
-@@ -1460,7 +1460,7 @@ class APIChat extends ApiBase {
+@@ -1460,7 +1460,7 @@
  		if ( $cargoContext !== '' ) {
  			$cargoBudget = min( $cargoBudgetCap, $maxContextChars - strlen( $wikidataContext ) );
  			if ( strlen( $cargoContext ) > $cargoBudget ) {
@@ -62,7 +60,7 @@ index bbc4350f09c51e9aa8e6625b8f2a96cbe0938669..7ac26712e2cc063609f73d7eedcd45de
  			}
  		}
  
-@@ -1468,7 +1468,7 @@ class APIChat extends ApiBase {
+@@ -1468,7 +1468,7 @@
  		if ( $smwContext !== '' ) {
  			$smwBudget = min( $smwBudgetCap, $maxContextChars - strlen( $wikidataContext ) - strlen( $cargoContext ) );
  			if ( strlen( $smwContext ) > $smwBudget ) {
@@ -71,7 +69,7 @@ index bbc4350f09c51e9aa8e6625b8f2a96cbe0938669..7ac26712e2cc063609f73d7eedcd45de
  			}
  		}
  
-@@ -1479,7 +1479,7 @@ class APIChat extends ApiBase {
+@@ -1479,7 +1479,7 @@
  				$maxContextChars - strlen( $wikidataContext ) - strlen( $cargoContext ) - strlen( $smwContext )
  			);
  			if ( strlen( $ragContext ) > $ragBudget ) {
@@ -81,10 +79,9 @@ index bbc4350f09c51e9aa8e6625b8f2a96cbe0938669..7ac26712e2cc063609f73d7eedcd45de
  		}
  
 diff --git a/extensions/Wanda/includes/CargoQueryHandler.php b/extensions/Wanda/includes/CargoQueryHandler.php
-index 01f7fb02c0b703cb43b3a96f5641ff40b1c17585..009dc681127bc65bb5c69065a962383b5e3645d5 100644
 --- a/extensions/Wanda/includes/CargoQueryHandler.php
 +++ b/extensions/Wanda/includes/CargoQueryHandler.php
-@@ -578,7 +578,7 @@ class CargoQueryHandler {
+@@ -578,7 +578,7 @@
  	): ?array {
  		$maxPreviousChars = 6000;
  		if ( strlen( $previousResults ) > $maxPreviousChars ) {
@@ -94,10 +91,9 @@ index 01f7fb02c0b703cb43b3a96f5641ff40b1c17585..009dc681127bc65bb5c69065a962383b
  		}
  
 diff --git a/extensions/Wanda/includes/LLMClient.php b/extensions/Wanda/includes/LLMClient.php
-index 72bea13a0222dd53ce63a25272b97c7716d9b95f..d86a8b5c62aeedaaccda6d7f0392bb95c50947f7 100644
 --- a/extensions/Wanda/includes/LLMClient.php
 +++ b/extensions/Wanda/includes/LLMClient.php
-@@ -506,7 +506,7 @@ class LLMClient {
+@@ -506,7 +506,7 @@
  	 * @return array{json:array,status:int,error:?string,apiMessage:string}
  	 */
  	private function post( string $url, array $payload, array $headers ): array {
@@ -107,10 +103,9 @@ index 72bea13a0222dd53ce63a25272b97c7716d9b95f..d86a8b5c62aeedaaccda6d7f0392bb95
  		for ( $attempt = 1; ; $attempt++ ) {
  			[ 'status' => $status, 'body' => $body, 'error' => $error, 'timedOut' => $timedOut ] =
 diff --git a/extensions/Wanda/includes/SMWQueryHandler.php b/extensions/Wanda/includes/SMWQueryHandler.php
-index c7d4df530670a189a50e4245b60ae54fa174dd6a..26ea37a4cebbfeee480f6e7e14f85f5c67b65bfd 100644
 --- a/extensions/Wanda/includes/SMWQueryHandler.php
 +++ b/extensions/Wanda/includes/SMWQueryHandler.php
-@@ -386,7 +386,7 @@ class SMWQueryHandler {
+@@ -386,7 +386,7 @@
  	): ?array {
  		$maxPreviousChars = 6000;
  		if ( strlen( $previousResults ) > $maxPreviousChars ) {
@@ -120,10 +115,9 @@ index c7d4df530670a189a50e4245b60ae54fa174dd6a..26ea37a4cebbfeee480f6e7e14f85f5c
  		}
  
 diff --git a/extensions/Wanda/includes/WandaSemanticDiscovery.php b/extensions/Wanda/includes/WandaSemanticDiscovery.php
-index 0607915ee78be0c1edb8235ebb1be23635918865..6f920b238a99e763762e43cd43ad3c28dbaf85ee 100644
 --- a/extensions/Wanda/includes/WandaSemanticDiscovery.php
 +++ b/extensions/Wanda/includes/WandaSemanticDiscovery.php
-@@ -153,7 +153,7 @@ class WandaSemanticDiscovery {
+@@ -193,7 +193,7 @@
  		$config = $this->context->getConfig();
  		$minScore = (float)( $config->get( 'WandaVectorSearchMinScore' ) ?? 1.7 );
  		$timeout = (int)( $config->get( 'WandaLLMTimeout' ) ?? 30 );
@@ -132,7 +126,7 @@ index 0607915ee78be0c1edb8235ebb1be23635918865..6f920b238a99e763762e43cd43ad3c28
  
  		$embedding = $this->embed( $query );
  		$vectorHits = [];
-@@ -578,7 +578,7 @@ class WandaSemanticDiscovery {
+@@ -618,7 +618,7 @@
  		$ch = curl_init( $url );
  		self::applySearchEngineAuth( $ch, $this->context->getConfig() );
  		curl_setopt( $ch, CURLOPT_CUSTOMREQUEST, 'POST' );
@@ -142,10 +136,9 @@ index 0607915ee78be0c1edb8235ebb1be23635918865..6f920b238a99e763762e43cd43ad3c28
  		curl_setopt( $ch, CURLOPT_TIMEOUT, $timeout );
  		curl_setopt( $ch, CURLOPT_HTTPHEADER, [ 'Content-Type: application/json' ] );
 diff --git a/extensions/Wanda/includes/WikibaseQueryHandler.php b/extensions/Wanda/includes/WikibaseQueryHandler.php
-index 7a4a907bf2b4e690a7f3786c2323949495fd1ebe..62091a2af5ff6b1225a14ecf00d6291b62df8d64 100644
 --- a/extensions/Wanda/includes/WikibaseQueryHandler.php
 +++ b/extensions/Wanda/includes/WikibaseQueryHandler.php
-@@ -92,7 +92,7 @@ class WikibaseQueryHandler {
+@@ -92,7 +92,7 @@
  	 */
  	public function query( string $userQuery ): array {
  		if ( strlen( $userQuery ) > self::MAX_USER_QUERY_LEN ) {
@@ -154,7 +147,7 @@ index 7a4a907bf2b4e690a7f3786c2323949495fd1ebe..62091a2af5ff6b1225a14ecf00d6291b
  		}
  		$steps = [];
  		$empty = [
-@@ -626,7 +626,7 @@ class WikibaseQueryHandler {
+@@ -626,7 +626,7 @@
  		if ( strlen( $previousResults ) > $maxPreviousChars ) {
  			// Keep the tail — the most recent step is most relevant for the next query.
  			$previousResults = "[... earlier results truncated ...]\n" .

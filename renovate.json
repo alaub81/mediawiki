@@ -187,7 +187,7 @@
       "matchPackageNames": [
         "mediawiki"
       ],
-      "allowedVersions": "/^1\\.46(?:\\.\\d+)?$/",
+      "allowedVersions": "/^1\\.47(?:\\.\\d+)?$/",
       "groupName": "MediaWiki release line"
     },
     {
