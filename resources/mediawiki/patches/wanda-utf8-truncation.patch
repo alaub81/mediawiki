@@ -1,4 +1,4 @@
-Wanda 4.0.0 (master @ 239a66757f38): UTF-8-safe truncation + configurable search candidates
+Wanda 4.0.0 (master @ 9c2e4e133976): UTF-8-safe truncation + configurable search candidates
 
 Preserve UTF-8 boundaries in the remaining context/query truncations and replace
 invalid UTF-8 when encoding LLM/search JSON. Keep WandaSearchCandidates for the
@@ -6,6 +6,8 @@ hybrid chat retrieval pool before namespace/read filtering (default 10).
 
 Upstream already uses mb_strcut() for external-wiki, web-search and final wiki
 context truncation; those corrections are deliberately absent from this patch.
+Search JSON is encoded explicitly in WandaSearchEngineRequest before passing it
+to the Guzzle client; its json option cannot set JSON_INVALID_UTF8_SUBSTITUTE.
 Regenerated against the pinned source so it applies without offsets or fuzz.
 
 Apply from the MediaWiki root: patch -p1 -d /var/www/html < wanda-utf8-truncation.patch
@@ -114,10 +116,23 @@ diff --git a/extensions/Wanda/includes/SMWQueryHandler.php b/extensions/Wanda/in
  				"\n[... earlier results truncated ...]";
  		}
  
+diff --git a/extensions/Wanda/includes/WandaSearchEngineRequest.php b/extensions/Wanda/includes/WandaSearchEngineRequest.php
+--- a/extensions/Wanda/includes/WandaSearchEngineRequest.php
++++ b/extensions/Wanda/includes/WandaSearchEngineRequest.php
+@@ -37,7 +37,8 @@
+ 			$options['verify'] = $caFile;
+ 		}
+ 		if ( $body !== null ) {
+-			$options['json'] = $body;
++			$options['body'] = json_encode( $body, JSON_INVALID_UTF8_SUBSTITUTE );
++			$options['headers']['Content-Type'] = 'application/json';
+ 		}
+ 		if ( $timeout !== null ) {
+ 			$options['timeout'] = $timeout;
 diff --git a/extensions/Wanda/includes/WandaSemanticDiscovery.php b/extensions/Wanda/includes/WandaSemanticDiscovery.php
 --- a/extensions/Wanda/includes/WandaSemanticDiscovery.php
 +++ b/extensions/Wanda/includes/WandaSemanticDiscovery.php
-@@ -193,7 +193,7 @@
+@@ -153,7 +153,7 @@
  		$config = $this->context->getConfig();
  		$minScore = (float)( $config->get( 'WandaVectorSearchMinScore' ) ?? 1.7 );
  		$timeout = (int)( $config->get( 'WandaLLMTimeout' ) ?? 30 );
@@ -126,15 +141,6 @@ diff --git a/extensions/Wanda/includes/WandaSemanticDiscovery.php b/extensions/W
  
  		$embedding = $this->embed( $query );
  		$vectorHits = [];
-@@ -618,7 +618,7 @@
- 		$ch = curl_init( $url );
- 		self::applySearchEngineAuth( $ch, $this->context->getConfig() );
- 		curl_setopt( $ch, CURLOPT_CUSTOMREQUEST, 'POST' );
--		curl_setopt( $ch, CURLOPT_POSTFIELDS, json_encode( $body ) );
-+		curl_setopt( $ch, CURLOPT_POSTFIELDS, json_encode( $body, JSON_INVALID_UTF8_SUBSTITUTE ) );
- 		curl_setopt( $ch, CURLOPT_RETURNTRANSFER, true );
- 		curl_setopt( $ch, CURLOPT_TIMEOUT, $timeout );
- 		curl_setopt( $ch, CURLOPT_HTTPHEADER, [ 'Content-Type: application/json' ] );
 diff --git a/extensions/Wanda/includes/WikibaseQueryHandler.php b/extensions/Wanda/includes/WikibaseQueryHandler.php
 --- a/extensions/Wanda/includes/WikibaseQueryHandler.php
 +++ b/extensions/Wanda/includes/WikibaseQueryHandler.php
@@ -147,7 +153,7 @@ diff --git a/extensions/Wanda/includes/WikibaseQueryHandler.php b/extensions/Wan
  		}
  		$steps = [];
  		$empty = [
-@@ -626,7 +626,7 @@
+@@ -603,7 +603,7 @@
  		if ( strlen( $previousResults ) > $maxPreviousChars ) {
  			// Keep the tail — the most recent step is most relevant for the next query.
  			$previousResults = "[... earlier results truncated ...]\n" .
