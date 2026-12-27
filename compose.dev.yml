@@ -1,4 +1,4 @@
-# Local-build overlay: load after compose.yml and compose.config.yml.
+# Local-build overlay: load after compose.yml and the config or setup overlay.
 services:
   mediawiki:
     build:

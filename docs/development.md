@@ -120,7 +120,8 @@ The tests exercise:
   setup Compose variants, including internal-only OpenSearch access.
 - Resolved production/development runtime parity, excluding build/image choices
   and the intentional read-only development `LocalSettings.php` mount.
-- The setup variant's writable configuration mount and persistent uploads.
+- Setup with published/local builds, its writable configuration mount, private env selection,
+  persistent uploads and password-file overrides.
 - CI override build contexts relative to the root base file.
 - Secrets overlay removal of password values and the intended service grants.
 - Change planning, tested-image identity checks and full-report/gate boundaries.
@@ -160,6 +161,12 @@ tags, or omit it to use host-native `mediawiki-ci:local` and `memcachephp-ci:loc
 The tests require Docker, Compose 2.24.4+, curl, jq and sufficient Docker memory for
 the complete ClamAV/OpenSearch stack. Initial pulls/builds require
 network access; full E2E testing is intentionally separate from offline checks.
+
+Before the main suite, current-source runs exercise the tracked setup overlay on
+a separate empty project: required administrator password, fresh installation,
+web/API access and transition to the normal read-only configuration with schema
+update and jobs. Both phases reuse the same built images. Historical release
+checkouts keep their existing E2E flow.
 
 The runner creates a random Compose project, loopback port and temporary fixture
 directory. A test-only volume holds writable `LocalSettings.php`; no production

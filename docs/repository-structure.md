@@ -14,7 +14,7 @@ Branch protection remains deferred. No other repository is changed.
 | `compose.yml` | Shared runtime base with published project images |
 | `compose.config.yml` | Existing private settings mounted read-only during normal operation |
 | `compose.dev.yml` | Local-build overlay; combine with the base and config overlay |
-| `compose.setup.yml` | Existing development/setup variant with `.env.mwsetup` and writable configuration mount |
+| `compose.setup.yml` | First-install overlay with setup values from the private `.env.mwsetup` and a writable settings directory |
 | `compose.secrets.yml` | Password-file overlay; combine with a root-level base Compose file |
 | `tests/compose.test.yml` | CI build override; combine with the root-level production file |
 | `tests/` | Existing application tests and integration-test configuration |
@@ -69,13 +69,15 @@ Normal operation now selects `compose.yml:compose.config.yml` through
 now an overlay, not a standalone stack. Read the
 [shared-base migration guide](compose-modes.md) before changing existing local
 overrides or project selection. The archived pre-migration files remain available.
-Run commands from the repository root. The setup variant retains its existing
-setup requirements; renaming it does not fix or change installation behavior.
+Run commands from the repository root. The setup variant is now also an overlay:
+select `compose.yml:compose.setup.yml` and optionally append `:compose.dev.yml`.
+Follow the [installation guide](installation.md) for the explicit installer and
+transition to the normal read-only settings mount.
 All overlay paths are resolved relative to the first Compose file, so keep the
 root-level base file first:
 
 ```bash
-# Production configuration with password files.
+# Production configuration with password files (copy .env.secrets.example first).
 docker compose --env-file .env.secrets -f compose.yml -f compose.secrets.yml config --quiet
 
 # Existing CI configuration with disposable example credentials.

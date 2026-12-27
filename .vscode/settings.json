@@ -1,0 +1,16 @@
+{
+  "containers.commands.composeUp": [
+    {
+      "label": "Compose Up using .env (DEV build)",
+      "match": "^compose[.]yml$",
+      "template": "${composeCommand} --env-file .env up -d --build"
+    }
+  ],
+  "containers.commands.composeDown": [
+    {
+      "label": "Compose Down using .env",
+      "match": "^compose[.]yml$",
+      "template": "${composeCommand} --env-file .env down"
+    }
+  ]
+}

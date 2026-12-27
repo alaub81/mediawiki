@@ -9,131 +9,157 @@ names during updates; the fresh installer below is only for an empty wiki.
 
 Start from the README clone and `.env` preparation. Set the public URL and strong,
 separate `MARIADB_ROOT_PASSWORD`, `MARIADB_PASSWORD` and `MEMCACHEPHP_ADMIN_PASS`.
-For a minimal first installation use `COMPOSE_PROFILES=` and
-`CLAMAV_ENABLED=false`, `MW_WANDA_ENABLED=false`, `MW_AUTO_UPDATE=false`.
-Optional services can be enabled after the core stack works.
+The following procedure is for an **empty wiki database**. Keep the existing
+Compose project, database and uploads when changing modes; never use `down -v`
+on a real installation.
 
-Prepare an ignored copy of the setup-only settings. Generate a fourth independent
-password and enter its output as `MW_ADMIN_PASS` in `.env.setup`; also review
-`MW_LANG`, `MW_ADMIN_USER` and the optional extension list:
+Select the tracked setup overlay in your private `.env`, replacing the active
+`COMPOSE_FILE` assignment. Do not select `compose.config.yml` during installation:
 
-```bash
-cp .env.mwsetup .env.setup
-chmod 600 .env.setup
-# Generate the initial wiki administrator password for MW_ADMIN_PASS.
-openssl rand -hex 32
+```dotenv
+COMPOSE_FILE=compose.yml:compose.setup.yml
+MW_AUTO_UPDATE=false
+COMPOSE_PROFILES=
+CLAMAV_ENABLED=false
+MW_WANDA_ENABLED=false
 ```
 
-Do not put a real administrator password into the tracked `.env.mwsetup` template.
-The install overlay uses the standard in-container configuration path. It is
-local and ignored, and leaves the generated file in the disposable writable
-container until it is copied out:
+Prepare the private setup file once and enter a strong independent administrator
+password, for example generated with `openssl rand -hex 32`:
 
 ```bash
-cat > compose.install.override.yml <<'YAML'
-services:
-  mediawiki:
-    env_file:
-      - .env.setup
-    environment:
-      MW_CONFIG_FILE: /var/www/html/LocalSettings.php
-      MW_AUTO_UPDATE: "false"
-YAML
-
-docker compose --env-file .env -f compose.yml -f compose.install.override.yml pull
-docker compose --env-file .env -f compose.yml -f compose.install.override.yml up -d
+cp -n .env.mwsetup.example .env.mwsetup
+chmod 600 .env .env.mwsetup
 ```
 
-Run the installer explicitly; the entrypoint does not run it automatically.
-The configured MariaDB application user must already exist, as created by the
-MariaDB service from `.env` on first database initialization:
+Edit `.env.mwsetup`: review `MW_LANG`, `MW_ADMIN_USER`, `MW_ADMIN_PASS` and
+`MW_ACTIVE_EXTENSIONS`. The installer requires the password or Docker secret
+`mw_admin_pass`; there is no fallback administrator password. The tracked
+`.env.mwsetup.example` contains placeholders only. `.env.mwsetup` is ignored and
+loaded only in setup mode. An existing `.env.setup` must be merged into this file,
+or select it explicitly through `MW_SETUP_ENV_FILE=.env.setup` in `.env`.
+
+For password-file deployments, copy `.env.secrets.example` to the ignored
+`.env.secrets`, prepare the secret files from the README and put the administrator
+password in `secrets/mw_admin_pass`. Use the same setup file for language, username
+and extension selection. Replace `compose.config.yml` with `compose.setup.yml`
+in `.env.secrets` and use `docker compose --env-file .env.secrets ...` consistently.
+Alternatively, use `.env` and append `:compose.secrets.yml` to its selection.
+The secret files take precedence; known password environment values are cleared.
+
+Prepare just the writable setup directory and give the container's PHP user access
+to it. This changes neither the tracked parent directory nor an existing normal
+configuration file:
 
 ```bash
-docker compose --env-file .env -f compose.yml -f compose.install.override.yml \
-  exec -T -u www-data mediawiki bash -lc '/usr/local/bin/mw-default-setup.sh'
+mkdir -p data/mediawiki/conf/mw_local_settings
+docker compose pull
+docker compose run --rm --no-deps --user root --entrypoint sh mediawiki \
+  -c 'chown www-data:www-data /var/www/html/conf && chmod 750 /var/www/html/conf'
+docker compose up -d
 ```
 
-**Known published-image issue with ClamAV disabled:** the installer can finish
-creating the database and settings, then exit with `Invalid configuration for
-parameter Antivirus` (the message may be localized). It writes a boolean where
-MediaWiki 1.46 requires a string or `null`. Only for that exact failure, correct
-the generated settings and finish the update before continuing:
+The setup overlay changes only MediaWiki's setup environment and the writable
+configuration-directory mount. Services, images, networks, uploads and search
+volumes all come from `compose.yml`. Automatic schema updates and scheduled/startup
+maintenance are disabled in setup mode, even if enabled in `.env`. The uninstalled
+wiki is not healthy yet; use `--wait` only after installation.
+
+Run the installer explicitly; the entrypoint and VS Code Compose Up do not run it:
 
 ```bash
-docker compose --env-file .env -f compose.yml -f compose.install.override.yml \
-  exec -T -u www-data mediawiki sed -i \
-  's/^[[:space:]]*\$wgAntivirus = false;$/\$wgAntivirus = null;/' /var/www/html/LocalSettings.php
-docker compose --env-file .env -f compose.yml -f compose.install.override.yml \
-  exec -T -u www-data mediawiki php maintenance/run.php update --quick
+docker compose exec -T -u www-data mediawiki /usr/local/bin/mw-default-setup.sh
+docker compose up -d --wait --wait-timeout 180
 ```
 
-Do not bypass configuration validation or ignore other installer failures. This
-is a workaround for the published image; the runtime fix remains in the backlog.
+The MariaDB application user is created by the database service on its first
+initialization. The installer writes its generated settings into the mounted
+`data/mediawiki/conf/mw_local_settings/LocalSettings.php`, updates the extension
+schema and creates the initial CirrusSearch indexes. The same custom path is used
+by the setup web process and CLI commands. Do not reuse the fresh installer for
+an existing populated wiki.
 
-Only copy into a new file. An existing live configuration must not be overwritten:
+Older published images may still write `$wgAntivirus = false` when ClamAV is off
+and fail validation after installing the database. Only for that exact error,
+correct the generated file and finish the update:
 
 ```bash
-test ! -e data/mediawiki/conf/LocalSettings.php
-mkdir -p data/mediawiki/conf
-(umask 077; docker compose --env-file .env -f compose.yml -f compose.install.override.yml \
-  exec -T mediawiki cat /var/www/html/LocalSettings.php > data/mediawiki/conf/LocalSettings.php)
+docker compose exec -T -u www-data mediawiki sed -i \
+  's/^[[:space:]]*\$wgAntivirus = false;$/\$wgAntivirus = null;/' /var/www/html/conf/LocalSettings.php
+docker compose exec -T -u www-data mediawiki \
+  php maintenance/run.php update --conf /var/www/html/conf/LocalSettings.php --quick
+```
+
+Current source builds write the required `null` value. Investigate other installer
+errors instead of bypassing validation.
+
+### Switch to normal operation
+
+Copy the generated settings into a **new** normal-operation file. An existing live
+configuration must not be overwritten. These commands create the destination
+exclusively and limit access before copying any credentials:
+
+```bash
+(umask 077; set -o noclobber; docker compose exec -T mediawiki \
+  cat /var/www/html/conf/LocalSettings.php > data/mediawiki/conf/LocalSettings.php)
 test -s data/mediawiki/conf/LocalSettings.php
-```
 
-Give the container's PHP user access to this one file, without changing ownership
-of the tracked configuration directory or making secrets readable to everyone:
-
-```bash
-docker compose --env-file .env -f compose.yml -f compose.install.override.yml \
-  run --rm --no-deps --user root --entrypoint sh \
+docker compose run --rm --no-deps --user root --entrypoint sh \
   -v ./data/mediawiki/conf/LocalSettings.php:/setup-config mediawiki \
   -c 'chown www-data:www-data /setup-config && chmod 640 /setup-config'
+docker compose stop mediawiki
 ```
 
-On Linux the resulting host file belongs to the image's `www-data` identity.
-Use suitable administrative permissions for host-side editing and backups.
-Docker Desktop may represent ownership differently; the container must be able
-to read the file. The parent directory and other tracked examples remain unchanged.
+On Linux, this one file belongs to the image's `www-data` identity. Docker Desktop
+may represent ownership differently; PHP must be able to read it. Preserve its
+keys and make the required private backup. The setup directory remains available
+until you deliberately archive it.
 
-Switch to the tracked normal read-only mount and recreate MediaWiki. Keep
-`COMPOSE_FILE=compose.yml:compose.config.yml` in `.env`. The normal stack no longer
-receives `.env.setup`:
+Replace `:compose.setup.yml` with `:compose.config.yml` in `.env`; keep the same
+project, optional profiles and other required overlays. Store `.env.mwsetup`
+securely or remove it after installation. Normal operation does not load that file
+or pass setup administrator credentials into MediaWiki.
+
+```dotenv
+COMPOSE_FILE=compose.yml:compose.config.yml
+```
 
 ```bash
-docker compose --env-file .env -f compose.yml -f compose.config.yml up -d --wait
-docker compose --env-file .env ps
+docker compose up -d --wait --wait-timeout 180
+docker compose ps
 curl -fsS 'http://localhost:8080/api.php?action=query&meta=siteinfo&format=json'
 ```
 
-Use the configured host/port in the API check if they differ from the example.
-Expect healthy services and a JSON response containing `query`. Verify that the
-home page loads. Keep the database and upload volumes and the generated file when
-recreating containers. Do not run `down -v` on a real wiki.
-
-The `.env` file selects the normal base and config overlay; explicit `-f`
-commands must include both. Existing personal `compose.override.yml` files are
-not automatically appended to `COMPOSE_FILE`; preserve and explicitly select
-them last when needed. See [Compose modes](compose-modes.md). The local files
-`.env.setup`, `compose.install.override.yml` and `compose.override.yml` are Git-ignored.
-After installation, store or remove the setup-only password file securely; it is
-not required for normal startup. Review the [security notes](../README.md#security-notes).
+Use your actual URL/port for the API check. Expect healthy services and a JSON
+response containing `query`. Check login, edits, uploads and full-text search.
+Normal mode mounts the generated settings read-only at the standard
+`/var/www/html/LocalSettings.php` path and restores the job/update choices in `.env`.
+Do not leave `MW_AUTO_UPDATE=true` after a controlled upgrade.
 
 ## Local setup variant
 
-The existing `compose.setup.yml` variant builds locally and mounts
-`data/mediawiki/conf/mw_local_settings` at `/var/www/html/conf`. It uses the
-tracked `.env.mwsetup` as its original template. For real credentials, copy that
-file to an ignored `.env.setup` and use a local override changing the service's
-`env_file` to `.env.setup`. Select the setup variant consistently for its startup,
-exec, logs and stop commands. This historical variant is retained, not silently
-rewritten by the documentation migration.
+For a first installation with locally built images, select:
 
-Its custom configuration path, schema-update and scheduled-maintenance behavior
-need the end-to-end follow-up recorded in the [backlog](../notices_and_todos.md).
-The standard-path published-image procedure above avoids relying on that custom
-path. After generating a valid host settings file, the shared base/config/dev
-combination in the README mounts it read-only. The setup file itself remains
-unchanged and standalone until its separate migration.
+```dotenv
+COMPOSE_FILE=compose.yml:compose.setup.yml:compose.dev.yml
+```
+
+Use the same preparation, installer and configuration-copy steps above, replacing
+`docker compose pull` with `docker compose build --pull`. Afterwards select:
+
+```dotenv
+COMPOSE_FILE=compose.yml:compose.config.yml:compose.dev.yml
+```
+
+Append personal overlays and `compose.secrets.yml` consistently when required.
+Explicit `-f` options override `COMPOSE_FILE` and must include the root base first.
+`compose.setup.yml` and `compose.dev.yml` are overlays and no longer work alone.
+Do not load `compose.config.yml` together with the setup overlay: it requires the
+existing normal settings file and would defeat an empty first installation.
+
+The local VS Code Compose Up/Down configuration can use this `.env` selection when
+right-clicking `compose.yml`. Compose Up builds/starts services; run the installer
+explicitly in the terminal after startup. See [Compose modes](compose-modes.md).
 
 ## Preconfigured example and browser installer alternatives
 
@@ -151,11 +177,10 @@ Both older installation alternatives remain available:
   switch to the read-only mount. Retain the extensions/search/security settings
   required by this stack; the bare browser wizard does not configure them all.
 
-Most `.env.mwsetup` values are direct values; review the administrator password.
-`MW_DB_NAME`, `MW_DB_USER` and `MW_DB_PASS` can use the `MARIADB_*` values supplied
-by Compose. Values in the service's `environment` take precedence over `env_file`,
-including `MW_SITENAME`. The development variant originally reads `MW_DB_PASS`
-through its env file. Preserve custom configuration choices when migrating.
+Compose maps database credentials from the `MARIADB_*` values in `.env` or the
+selected password-file overlay. Setup-specific values come from the ignored
+`.env.mwsetup` file. The setup overlay uses that small file instead of passing all
+application/database variables into MediaWiki as an additional service env file.
 
 ## Configuration keys
 

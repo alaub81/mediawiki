@@ -82,7 +82,7 @@ else
   echo "No ${MW_CONFIG_FILE} → running install.php"
   db_pass="$(docker_secret mw_db_pass w1k1pass)"
   # db_root_pass="$(docker_secret mariadb_root_password)"
-  admin_pass="$(docker_secret mw_admin_pass AdminPass123)"
+  admin_pass="$(docker_secret mw_admin_pass)"
 
   # DB port accessible? (failsafe in addition to previous DB wait)
   end=$((SECONDS+120))

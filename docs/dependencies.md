@@ -29,10 +29,10 @@ and [Renovate scheduling documentation](https://docs.renovatebot.com/key-concept
 | MediaWiki extensions | `resources/mediawiki/extensions.sources`: ten REL branches, three release tags and three reviewed commit exceptions. Renovate tracks tags and commit exceptions; Wanda and WandaScore are grouped. Full stack CI on both architectures. |
 | Supercronic | Download URL in `resources/mediawiki/Dockerfile`; covers both target architectures. |
 | Base images | Renovate reads the Dockerfile `FROM` references. |
-| Compose service images | Each dependency PR updates the fallback in `compose.yml` and `compose.setup.yml` and the matching values in `.env.example` and `.env.secrets`. CI checks all four declarations and runs the stack on amd64 and arm64 using the same Compose defaults. |
+| Compose service images | Each dependency PR updates the single fallback in `compose.yml` and the matching values in `.env.example` and `.env.secrets.example`. Setup and dev inherit those images. CI checks all three declarations and runs the stack on amd64 and arm64 using the same Compose defaults. |
 | MediaWiki | Tracks the `1.47` line, including patch updates such as `1.47.2`; moving to another line requires a compatibility review and a configuration change. |
 | MariaDB | Renovate reads the numeric tags published with the official `lts` alias. The tag catalog has no release timestamps, so the three-day release delay does not apply to this lookup. |
-| CirrusSearch OpenSearch | Remains on Wikimedia's `v1.3.x-build` images. Releases without a registry timestamp can enter review without the three-day delay. |
+| CirrusSearch OpenSearch | Tracks stable Wikimedia `vX.Y.Z-BUILD` images, including future major versions; the current default is `v3.8.0-6`. Major upgrades need a compatibility and data-migration review. Releases without a registry timestamp can enter review without the three-day delay. |
 | ClamAV and Memcached | Track numbered Debian ClamAV images and numbered Memcached Alpine images. |
 | Published project images | This repository's own image references are excluded from Renovate to avoid release/update loops. Update their release line deliberately. |
 

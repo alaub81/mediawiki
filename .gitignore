@@ -1,4 +1,6 @@
 .env
+.env.mwsetup
+.env.secrets
 .env.ci
 /secrets/
 docker-compose.yml

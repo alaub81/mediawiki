@@ -11,6 +11,7 @@ import tempfile
 import uuid
 
 from stack import ROOT, resolve
+from setup_lifecycle import check_setup_lifecycle
 
 
 def main():
@@ -60,6 +61,14 @@ def main():
         try:
             if not args.skip_build:
                 run(*command, "build", "--pull")
+            if args.source_root.resolve() == ROOT:
+                check_setup_lifecycle(
+                    {
+                        name: config["services"][name]["image"]
+                        for name in ("mediawiki", "memcachephp")
+                    },
+                    args.reports / "setup",
+                )
             # Strip build definitions so reused images cannot trigger an implicit build.
             for service in config["services"].values():
                 service.pop("build", None)

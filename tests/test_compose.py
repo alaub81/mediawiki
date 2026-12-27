@@ -15,18 +15,25 @@ PROFILES = ((), ("clamav",))
 STACKS = {
     "production": ("compose.yml", "compose.config.yml"),
     "development": ("compose.yml", "compose.config.yml", "compose.dev.yml"),
-    "setup": ("compose.setup.yml",),
+    "setup": ("compose.yml", "compose.setup.yml"),
+    "setup-development": ("compose.yml", "compose.setup.yml", "compose.dev.yml"),
 }
 
 
 def resolve(
-    files=(), profiles=(), env_file=".env.example", directory=ROOT, project="mw-config-test"
+    files=(),
+    profiles=(),
+    env_file=".env.example",
+    directory=ROOT,
+    project="mw-config-test",
+    setup_env_file=None,
 ):
     # Personal .env values and exported application variables must not affect tests.
     environment = {
         key: value for key, value in os.environ.items() if key in ("PATH", "HOME", "TMPDIR")
     }
     environment["COMPOSE_PROFILES"] = ",".join(profiles)
+    environment["MW_SETUP_ENV_FILE"] = str(setup_env_file or ROOT / ".env.mwsetup.example")
     args = ["docker", "compose"]
     if project:
         args.extend(("--project-name", project))
@@ -89,11 +96,72 @@ class ComposeTests(unittest.TestCase):
                 self.assertEqual(production, development)
 
     def test_setup_keeps_writable_configuration_and_uploads(self):
-        config = self.configurations[("setup", ())]
-        mounts = {mount["target"]: mount for mount in config["services"]["mediawiki"]["volumes"]}
-        self.assertEqual(mounts["/var/www/html/conf"]["type"], "bind")
-        self.assertFalse(mounts["/var/www/html/conf"].get("read_only", False))
-        self.assertEqual(mounts["/var/www/html/images"]["type"], "volume")
+        for variant in ("setup", "setup-development"):
+            config = self.configurations[(variant, ())]
+            wiki = config["services"]["mediawiki"]
+            mounts = {mount["target"]: mount for mount in wiki["volumes"]}
+            self.assertEqual(mounts["/var/www/html/conf"]["type"], "bind")
+            self.assertFalse(mounts["/var/www/html/conf"].get("read_only", False))
+            self.assertEqual(mounts["/var/www/html/images"]["type"], "volume")
+            self.assertNotIn("/var/www/html/LocalSettings.php", mounts)
+            self.assertEqual(
+                wiki["environment"]["MW_CONFIG_FILE"], "/var/www/html/conf/LocalSettings.php"
+            )
+            self.assertEqual(wiki["environment"]["MW_AUTO_UPDATE"], "false")
+            self.assertEqual(wiki["environment"]["MW_JOBS_CRON"], "false")
+
+    def test_setup_inherits_shared_services_and_builds_only_with_dev_overlay(self):
+        for profiles in PROFILES:
+            base = resolve(("compose.yml",), profiles)
+            for variant in ("setup", "setup-development"):
+                setup = self.configurations[(variant, profiles)]
+                self.assertEqual(setup["volumes"], base["volumes"])
+                self.assertEqual(setup["networks"], base["networks"])
+                for name, service in base["services"].items():
+                    if name not in ("mediawiki", "memcachephp"):
+                        self.assertEqual(setup["services"][name], service)
+                for name in ("mediawiki", "memcachephp"):
+                    self.assertEqual(
+                        "build" in setup["services"][name], variant.endswith("development")
+                    )
+                    if variant == "setup":
+                        self.assertEqual(
+                            setup["services"][name]["image"], base["services"][name]["image"]
+                        )
+
+    def test_setup_uses_env_credentials_and_pauses_background_writers(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            env = Path(temporary) / "setup.env"
+            credentials = Path(temporary) / "credentials.env"
+            credentials.write_text(
+                "MW_LANG=en\nMW_ADMIN_USER=SetupAdmin\nMW_ADMIN_PASS=fixture-password\n"
+                "MW_ACTIVE_EXTENSIONS=Cite ParserFunctions\n"
+            )
+            env.write_text(
+                (ROOT / ".env.example").read_text()
+                + "\nMW_AUTO_UPDATE=true\nMW_JOBS_CRON=true\n"
+                + "MW_CS_INDEX_UPDATE=true\nMW_CS_INDEX_RUN_ON_START=true\n"
+            )
+            setup = resolve(STACKS["setup"], env_file=env, setup_env_file=credentials)["services"][
+                "mediawiki"
+            ]
+        environment = setup["environment"]
+        self.assertEqual(environment["MW_LANG"], "en")
+        self.assertEqual(environment["MW_ADMIN_USER"], "SetupAdmin")
+        self.assertEqual(environment["MW_ADMIN_PASS"], "fixture-password")
+        self.assertEqual(environment["MW_ACTIVE_EXTENSIONS"], "Cite ParserFunctions")
+        self.assertNotIn("env_file", setup)
+        for name in (
+            "MW_AUTO_UPDATE",
+            "MW_JOBS_CRON",
+            "MW_CS_INDEX_UPDATE",
+            "MW_CS_INDEX_RUN_ON_START",
+            "MW_SITEMAP_GENERATION",
+            "MW_SITEMAP_RUN_ON_START",
+            "MW_ROTTENLINKS_GENERATION",
+            "MW_ROTTENLINKS_RUN_ON_START",
+        ):
+            self.assertEqual(environment[name], "false")
 
     def test_ci_override_resolves_build_contexts_from_root_base(self):
         config = resolve(["compose.yml", "tests/compose.test.yml"], env_file=".env.ci-test")
@@ -108,7 +176,7 @@ class ComposeTests(unittest.TestCase):
         )
 
     def test_secrets_overlay_removes_password_values_and_exposes_only_required_files(self):
-        config = resolve(env_file=".env.secrets")
+        config = resolve(env_file=".env.secrets.example")
         services = config["services"]
         for service, variables in {
             "mediawiki": ("MW_DB_PASS", "MW_WANDA_OPENAI_API_KEY"),
@@ -116,7 +184,7 @@ class ComposeTests(unittest.TestCase):
             "memcachephp": ("MEMCACHEPHP_ADMIN_PASS",),
         }.items():
             for variable in variables:
-                self.assertNotIn(variable, services[service]["environment"])
+                self.assertFalse(services[service]["environment"].get(variable))
         expected = {
             "mediawiki": {
                 "mw_db_pass",
@@ -138,7 +206,7 @@ class ComposeTests(unittest.TestCase):
         )
 
     def test_opensearch3_preserves_the_existing_volume_identity(self):
-        for variant in ("production", "development", "setup"):
+        for variant in STACKS:
             with self.subTest(variant=variant):
                 current = self.configurations[(variant, ())]
                 search = current["services"]["opensearch"]
@@ -187,11 +255,16 @@ class ComposeTests(unittest.TestCase):
     def test_default_env_discovery_switches_builds_and_keeps_project_identity(self):
         with tempfile.TemporaryDirectory() as temporary:
             directory = Path(temporary)
-            for name in ("compose.yml", "compose.config.yml", "compose.dev.yml"):
+            for name in (
+                "compose.yml",
+                "compose.config.yml",
+                "compose.dev.yml",
+                "compose.setup.yml",
+            ):
                 shutil.copyfile(ROOT / name, directory / name)
             template = (ROOT / ".env.example").read_text()
             results = {}
-            for variant in ("production", "development"):
+            for variant in STACKS:
                 selection = ":".join(STACKS[variant])
                 content = re.sub(
                     r"^COMPOSE_FILE=.*$", f"COMPOSE_FILE={selection}", template, flags=re.MULTILINE
@@ -205,12 +278,37 @@ class ComposeTests(unittest.TestCase):
                 )
                 self.assertEqual(len(config["services"]["mediawiki"]["ports"]), 1)
                 results[variant] = config
+                self.assertEqual(
+                    config["volumes"]["data_osdata"]["name"], "existing-wiki_data_osdata"
+                )
             for service in ("mediawiki", "memcachephp"):
                 self.assertNotIn("build", results["production"]["services"][service])
                 self.assertIn("build", results["development"]["services"][service])
                 self.assertEqual(
                     Path(results["development"]["services"][service]["build"]["context"]),
                     directory.resolve() / "resources" / service,
+                )
+
+    def test_setup_secrets_keep_admin_password_out_of_environment(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            credentials = Path(temporary) / "setup.env"
+            credentials.write_text(
+                "MW_LANG=fr\nMW_ADMIN_USER=SetupAdmin\nMW_ADMIN_PASS=fixture-password\n"
+            )
+            for variant in ("setup", "setup-development"):
+                config = resolve(
+                    (*STACKS[variant], "compose.secrets.yml"),
+                    env_file=".env.secrets.example",
+                    setup_env_file=credentials,
+                )
+                wiki = config["services"]["mediawiki"]
+                self.assertFalse(wiki["environment"].get("MW_ADMIN_PASS"))
+                self.assertFalse(wiki["environment"].get("MW_DB_PASS"))
+                self.assertIn("mw_admin_pass", {secret["source"] for secret in wiki["secrets"]})
+                self.assertEqual(wiki["environment"]["MW_LANG"], "fr")
+                self.assertEqual(wiki["environment"]["MW_ADMIN_USER"], "SetupAdmin")
+                self.assertEqual(
+                    wiki["environment"]["MW_CONFIG_FILE"], "/var/www/html/conf/LocalSettings.php"
                 )
 
     def test_explicit_files_override_environment_selection_for_setup_and_ci(self):
@@ -229,10 +327,12 @@ class ComposeTests(unittest.TestCase):
         for profiles in PROFILES:
             with self.subTest(profiles=profiles):
                 config = resolve(
-                    (*STACKS["development"], "compose.secrets.yml"), profiles, ".env.secrets"
+                    (*STACKS["development"], "compose.secrets.yml"),
+                    profiles,
+                    ".env.secrets.example",
                 )
                 self.assertIn("build", config["services"]["mediawiki"])
-                self.assertNotIn("MW_DB_PASS", config["services"]["mediawiki"]["environment"])
+                self.assertFalse(config["services"]["mediawiki"]["environment"].get("MW_DB_PASS"))
                 self.assertEqual(
                     config["services"]["mediawiki"]["secrets"][0]["source"], "mw_db_pass"
                 )

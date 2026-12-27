@@ -114,22 +114,40 @@ The Watchtower label opts these services into an existing Watchtower instance
 configured to select labelled containers. The shared `compose.yml` contains
 neither label; both are selected through the local overlay.
 
-The sanitized `.env.secrets` template selects
+The tracked `.env.secrets.example` template selects
 `compose.yml:compose.config.yml:compose.secrets.yml`. For local builds, use
 `compose.yml:compose.config.yml:compose.dev.yml:compose.secrets.yml`.
+Copy it to the ignored `.env.secrets` (or merge its settings into `.env`).
 Supply the required private secret files and permissions as described in the
 [README](../README.md#use-password-files-with-docker-compose). Do not restore
-password environment variables through a personal override loaded afterwards.
+password environment values through a personal override loaded afterwards.
 
-## Setup and CI stay explicit
+## Setup is an overlay; CI stays isolated
 
-`compose.setup.yml` is still the unchanged standalone setup stack. Do not append
-it to the new base/dev combination. Continue selecting it explicitly with
-`docker compose --env-file .env -f compose.setup.yml ...`. Its installer,
-configuration-path and writable-mount migration is a separate step. The existing
-[published-image first-install procedure](installation.md#new-wiki-with-published-images)
-also continues to select its setup files explicitly, omitting the normal read-only
-config overlay until the generated settings have been copied to the host.
+`compose.setup.yml` now adds only the writable installer settings mount and
+first-install environment to the shared base. Select one of these in `.env`:
+
+```dotenv
+# First installation with published images:
+COMPOSE_FILE=compose.yml:compose.setup.yml
+# Or first installation with local builds:
+# COMPOSE_FILE=compose.yml:compose.setup.yml:compose.dev.yml
+```
+
+Omit `compose.config.yml` until the generated host settings file exists. Setup
+values (`MW_LANG`, `MW_ADMIN_USER`, `MW_ADMIN_PASS`, `MW_ACTIVE_EXTENSIONS`) come
+from the ignored `.env.mwsetup`, copied from `.env.mwsetup.example`. Select a
+different private file with `MW_SETUP_ENV_FILE` in `.env` when necessary. The
+administrator password can instead come from the existing Docker secret.
+No extra install override is needed.
+
+Setup disables automatic updates and background maintenance. Start the services,
+run the installer explicitly, then follow the
+[first-install procedure](installation.md#new-wiki-with-published-images) to copy
+the generated settings to the normal path and replace `compose.setup.yml` with
+`compose.config.yml`. Keep the same Compose project and named volumes. For local
+builds, keep `compose.dev.yml` in the selection. Append `compose.secrets.yml` when
+using password files. Neither setup nor dev is a standalone stack anymore.
 
 CI and release keep selecting the production base and their isolated test
 override explicitly. They do not load the private `.env`, the normal settings

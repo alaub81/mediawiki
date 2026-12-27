@@ -44,6 +44,14 @@ def manager_for(path, datasource=None):
 
 
 class DependencyConfigTests(unittest.TestCase):
+    def test_environment_manager_tracks_public_examples_and_excludes_private_files(self):
+        manager = manager_for(".env.secrets.example", "docker")
+        patterns = [re.compile(pattern[1:-1]) for pattern in manager["managerFilePatterns"]]
+        for path in (".env.example", ".env.secrets.example"):
+            self.assertTrue(any(pattern.search(path) for pattern in patterns))
+        for path in (".env", ".env.secrets", ".env.mwsetup", ".env.mwsetup.example"):
+            self.assertFalse(any(pattern.search(path) for pattern in patterns))
+
     def test_native_assets_update_version_and_checksum_together(self):
         content = (ROOT / "lint-tools.json").read_text()
         manifest = json.loads(content)
@@ -156,8 +164,8 @@ class DependencyConfigTests(unittest.TestCase):
         expected = Counter(
             (package, defaults[variable]) for variable, (package, _) in images.items()
         )
-        compose_files = ("compose.yml", "compose.setup.yml")
-        for path in (".env.example", ".env.secrets", *compose_files):
+        compose_files = ("compose.yml",)
+        for path in (".env.example", ".env.secrets.example", *compose_files):
             with self.subTest(path=path):
                 content = (ROOT / path).read_text()
                 extracted = extract(manager_for(path), content)

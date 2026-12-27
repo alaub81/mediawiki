@@ -72,7 +72,7 @@
       "customType": "regex",
       "description": "Track active and commented Docker versions in the public environment templates",
       "managerFilePatterns": [
-        "/^\\.env\\.(example|secrets)$/"
+        "/^\\.env\\.(?:secrets\\.)?example$/"
       ],
       "matchStrings": [
         "# renovate: datasource=docker depName=(?<depName>[^\\s]+)\\r?\\n(?:#[ \\t]*)?[A-Z_]+_VERSION=(?<currentValue>[^\\s]+)"
@@ -82,9 +82,9 @@
     },
     {
       "customType": "regex",
-      "description": "Track version variables with Docker image fallback tags in both Compose files",
+      "description": "Track version variables with Docker image fallback tags in the shared Compose base",
       "managerFilePatterns": [
-        "/^compose(?:\\.setup)?\\.yml$/"
+        "/^compose\\.yml$/"
       ],
       "matchStrings": [
         "image:[ \\t]+(?<depName>[^:\\s]+):\\$\\{(?:MARIADB|CLAMAV|MEMCACHED|OPENSEARCH)_VERSION:-(?<currentValue>[^}\\s]+)\\}"

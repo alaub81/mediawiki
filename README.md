@@ -146,8 +146,8 @@ The current Compose files have these roles:
 | --- | --- |
 | `compose.yml` | Shared runtime base using published project images |
 | `compose.config.yml` | Normal-operation overlay mounting the existing settings file read-only |
-| `compose.dev.yml` | Local-build overlay for both project images; load after the base and config overlay |
-| `compose.setup.yml` | Local-build setup variant with a writable configuration directory |
+| `compose.dev.yml` | Local-build overlay for both project images; load after the base and config/setup overlay |
+| `compose.setup.yml` | First-install overlay with a writable settings directory; combine with the base and optionally dev |
 | `compose.secrets.yml` | Password-file overlay, combined with a base file and the configuration mount |
 | `tests/compose.test.yml` | CI/E2E overlay, combined with the production base |
 
@@ -166,7 +166,7 @@ Select normal operation in `.env` with
 loads the files in that order for ordinary `docker compose` commands. Explicit
 `-f` arguments replace this selection. See the
 [selection and migration guide](docs/compose-modes.md), including existing local
-overrides, secrets, archived originals and the unchanged standalone setup variant.
+overrides, secrets, archived originals and the first-install overlay.
 
 ### 1. Create the environment file
 
@@ -244,8 +244,8 @@ $wgSearchType = 'CirrusSearch';
 For an existing installation, retain its mounts and keys; do not run the fresh
 installer over its database. For a **new** wiki using published images, follow
 [the first-install procedure](docs/installation.md#new-wiki-with-published-images).
-It prepares ignored `.env.setup` and `compose.install.override.yml` files, runs
-`mw-default-setup.sh` explicitly, copies the resulting configuration to the host,
+It selects `compose.yml:compose.setup.yml` through `.env`, runs
+`mw-default-setup.sh` explicitly, copies the resulting configuration to the normal host path,
 and switches to the read-only `compose.config.yml` mount. The entrypoint does not
 run this installer automatically. The guide also preserves the local setup,
 preconfigured-template and browser installer alternatives.
@@ -276,11 +276,13 @@ existing deployment. No existing local override needs to be overwritten.
 
 ### Use password files with Docker Compose
 
-`compose.secrets.yml` mounts the five files from `./secrets/` and removes the password environment variables inherited from `compose.yml`. It also changes the MariaDB health check to read the root password file. Use `.env.secrets` for the remaining, non-secret settings:
+`compose.secrets.yml` mounts the five files from `./secrets/` and clears the known password environment values inherited from the base/setup configuration. It also changes the MariaDB health check to read the root password file. Copy `.env.secrets.example` to the Git-ignored `.env.secrets` for the remaining settings:
 
 For a new deployment, copy the public placeholders to an ignored directory:
 
 ```bash
+cp -n .env.secrets.example .env.secrets
+chmod 600 .env.secrets
 mkdir -p secrets
 chmod 700 secrets
 cp -n secrets_example/* secrets/
@@ -296,14 +298,14 @@ from a different container UID. Validate this before switching an existing wiki.
 Replace `mariadb_root_password`, `mw_db_pass`, `mw_admin_pass` and
 `memcachephp_admin_pass` with four independent password values. Provide a real
 `mw_wanda_openai_api_key` only when enabling Wanda; the template is not a usable
-API key. Keep `.env.secrets` non-secret. Include your configuration override:
+API key. Keep these passwords/API credentials in `secrets/`. Include your configuration override:
 
 ```bash
 docker compose --env-file .env.secrets config --quiet
 docker compose --env-file .env.secrets up -d
 ```
 
-The overlay requires Docker Compose 2.24.4 or newer for `!override`. Include the appropriate `LocalSettings.php` mount through your deployment override or existing customized base file. Replace the example passwords and the placeholder OpenAI key in `./secrets/` before deployment. If the MariaDB data volume already exists, its stored passwords must match the secret files; changing the files does not change database accounts. The `.env.secrets` file has no password assignments. With this overlay, inherited password environment variables are removed even if they are present in an env file, but keeping them there is unnecessary and makes an accidental start without the overlay use those values.
+The overlay requires Docker Compose 2.24.4 or newer for `!override`. Include the appropriate `LocalSettings.php` mount through your deployment override or existing customized base file. Replace the example passwords and the placeholder OpenAI key in `./secrets/` before deployment. If the MariaDB data volume already exists, its stored passwords must match the secret files; changing the files does not change database accounts. The `.env.secrets.example` template has no active password assignments. With this overlay, inherited MediaWiki password values are replaced with empty strings and database/MemcachePHP password variables are removed even if supplied by an env file, but keeping them there is unnecessary and makes an accidental start without the overlay use those values.
 
 ### 3. Start the production stack
 
@@ -775,11 +777,8 @@ seven days even after a gate failure; SARIF is also uploaded to Code Scanning on
 public main pushes. PRs retain the full reports as artifacts without requiring
 Code Scanning write access. See the [CI and scan policy](docs/ci.md).
 
-The CI workflow and local dev overlay inherit OpenSearch from `compose.yml`.
-Keep settings consistent with the still-standalone setup variant:
-
-- `compose.yml`
-- `compose.setup.yml`
+The CI workflow, development and setup overlays inherit the OpenSearch image,
+plugins, networks and search volume from the shared `compose.yml`.
 
 CI adds `tests/compose.test.yml` to the production base for isolated builds.
 The E2E checks address the service as `opensearch`; for a normally started stack,
