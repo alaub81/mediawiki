@@ -68,18 +68,31 @@ ignored by Git. Only name files that actually exist.
 
 ### Local overlay
 
-If you do not already have a personal `compose.local.yml`, copy the
+After setup, if you do not already have a personal `compose.local.yml`, copy the
 [example](../compose.local.yml.example):
 
 ```bash
 cp -n compose.local.yml.example compose.local.yml
 ```
 
-Append `compose.local.yml` to your active `COMPOSE_FILE`.
-For published images, use
-`COMPOSE_FILE=compose.yml:compose.config.yml:compose.local.yml`.
-If the local file already exists, merge the entries you want into it.
-After configuring your local overlay, validate and apply it:
+The example preserves Autoheal/Watchtower labels and keeps custom mounts
+commented. After setup, enable the matching configuration environment and mount:
+
+```yaml
+services:
+  mediawiki:
+    environment:
+      MW_CONFIG_FILE: ${MW_CONFIG_FILE}
+    volumes:
+      - ./data/mediawiki/conf/mw_local_settings:/var/www/html/conf/:rw
+```
+
+In `.env`, set `MW_CONFIG_FILE=/var/www/html/conf/LocalSettings.php`. For this
+custom-directory route, use `COMPOSE_FILE=compose.yml:compose.local.yml`, or
+`compose.yml:compose.dev.yml:compose.local.yml` for local builds. The standard-path
+mount from `compose.config.yml` is unnecessary and is omitted. Keep an existing
+personal local overlay; enable only the entries needed for your deployment.
+Validate and apply with:
 
 ```bash
 docker compose config --quiet
@@ -88,24 +101,25 @@ docker compose up -d
 
 ### Optional bind mounts
 
-In `compose.local.yml`, uncomment the `volumes:` key for the relevant service
-and the entries you want to use. Create the corresponding host files or
-directories before starting the services.
+The template keeps mounts in commented short syntax:
 
-- Under `mediawiki`, enable any of the read-only mounts for `robots.txt`,
-  `.htaccess`, `favicon/`, or `ads.txt`.
-- For a custom MediaWiki settings directory, enable the writable
-  `mw_local_settings` mount and the matching `environment` entry. Set
-  `MW_CONFIG_FILE` in `.env` to the container path of the settings file, for
-  example `/var/www/html/conf/LocalSettings.php`.
-- Under `clamav`, enable the read-only `clamd.conf` mount when using the
-  `clamav` profile with a custom configuration.
+```yaml
+    # volumes:
+    #   - ./data/mediawiki/conf/mw_local_settings:/var/www/html/conf/:rw
+```
+
+Uncomment `volumes:` and the required entries. Create the corresponding host
+files/directories first. Other examples include read-only `robots.txt`, `.htaccess`,
+`favicon/`, `ads.txt` and ClamAV's `clamd.conf`. If using the normal configuration
+at `data/mediawiki/conf/LocalSettings.php` instead, keep `compose.config.yml` and
+leave the custom configuration environment/directory mount disabled.
+See the [installation handover](installation.md#switch-to-normal-operation).
 
 ### Autoheal and Watchtower labels
 
-The example labels every application service with `autoheal: "true"` and
+The example enables labels for every application service: `autoheal: "true"` and
 `com.centurylinklabs.watchtower.enable: "true"`, including
-ClamAV when its profile is enabled. It relies on an
+ClamAV when its profile is enabled. Remove labels you do not intend to use. Autoheal integration relies on an
 Autoheal service already running in another stack and configured to monitor
 `autoheal=true` labels. That service restarts labelled containers when their
 existing healthcheck reports `unhealthy`. See the
@@ -143,9 +157,10 @@ No extra install override is needed.
 
 Setup disables automatic updates and background maintenance. Start the services,
 run the installer explicitly, then follow the
-[first-install procedure](installation.md#new-wiki-with-published-images) to copy
-the generated settings to the normal path and replace `compose.setup.yml` with
-`compose.config.yml`. Keep the same Compose project and named volumes. For local
+[first-install procedure](installation.md#new-wiki-with-published-images) and replace
+`compose.setup.yml` with `compose.config.yml`, appending `compose.local.yml` after
+the optional dev overlay. The local overlay selects the generated file in place,
+without copying it or enabling the writable setup directory. Keep the same Compose project and named volumes. For local
 builds, keep `compose.dev.yml` in the selection. Append `compose.secrets.yml` when
 using password files. Neither setup nor dev is a standalone stack anymore.
 

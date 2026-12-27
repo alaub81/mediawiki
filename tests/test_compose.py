@@ -188,7 +188,6 @@ class ComposeTests(unittest.TestCase):
         expected = {
             "mediawiki": {
                 "mw_db_pass",
-                "mariadb_root_password",
                 "mw_admin_pass",
                 "mw_wanda_openai_api_key",
             },
@@ -225,6 +224,51 @@ class ComposeTests(unittest.TestCase):
         self.assertEqual(implicit, self.configurations[("production", ())])
         self.assertNotIn("build", implicit["services"]["mediawiki"])
         self.assertNotIn("build", implicit["services"]["memcachephp"])
+
+    def test_custom_directory_local_overlay_selects_generated_settings(self):
+        template = (ROOT / "compose.local.yml.example").read_text()
+        self.assertIn(
+            "    # volumes:\n"
+            "    #   - ./data/mediawiki/conf/mw_local_settings:/var/www/html/conf/:rw\n",
+            template,
+        )
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            overlay = directory / "compose.local.yml"
+            for line in (
+                "environment:",
+                "  MW_CONFIG_FILE: ${MW_CONFIG_FILE}",
+                "volumes:",
+                "  - ./data/mediawiki/conf/mw_local_settings:/var/www/html/conf/:rw",
+            ):
+                template = template.replace(f"    # {line}\n", f"    {line}\n", 1)
+            overlay.write_text(template)
+            environment = directory / "fixture.env"
+            environment.write_text(
+                (ROOT / ".env.example").read_text()
+                + "\nMW_CONFIG_FILE=/var/www/html/conf/LocalSettings.php\n"
+            )
+            for profiles in PROFILES:
+                config = resolve(
+                    ("compose.yml", "compose.dev.yml", str(overlay)),
+                    profiles,
+                    env_file=environment,
+                )
+                wiki = config["services"]["mediawiki"]
+                mounts = {mount["target"]: mount for mount in wiki["volumes"]}
+                self.assertNotIn("/var/www/html/LocalSettings.php", mounts)
+                self.assertEqual(
+                    mounts["/var/www/html/conf"]["source"],
+                    str(ROOT / "data/mediawiki/conf/mw_local_settings"),
+                )
+                self.assertFalse(mounts["/var/www/html/conf"].get("read_only", False))
+                self.assertEqual(
+                    wiki["environment"]["MW_CONFIG_FILE"], "/var/www/html/conf/LocalSettings.php"
+                )
+                self.assertNotIn("MW_ADMIN_PASS", wiki["environment"])
+                self.assertEqual(
+                    config["volumes"], self.configurations[("development", profiles)]["volumes"]
+                )
 
     def test_example_image_versions_are_optional_compose_overrides(self):
         files = STACKS["production"]

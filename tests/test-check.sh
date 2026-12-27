@@ -18,5 +18,5 @@ fi
 export PYTHONDONTWRITEBYTECODE=1
 export PYTHONPATH="$PROJECT_DIR/tools:$PROJECT_DIR/tests${PYTHONPATH:+:$PYTHONPATH}"
 export PATH="$PROJECT_DIR/.lint-tools/bin:$PATH"
-"$PROJECT_DIR/tests/run-python.sh" tests/install_lint_tools.py trivy
+"$PROJECT_DIR/tests/run-python.sh" tests/install_lint_tools.py trivy gitleaks
 exec "$PROJECT_DIR/tests/run-python.sh" -m unittest discover -s tests -p 'test_*.py'

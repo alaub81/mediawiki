@@ -46,6 +46,8 @@ and extension selection. Replace `compose.config.yml` with `compose.setup.yml`
 in `.env.secrets` and use `docker compose --env-file .env.secrets ...` consistently.
 Alternatively, use `.env` and append `:compose.secrets.yml` to its selection.
 The secret files take precedence; known password environment values are cleared.
+The MariaDB root secret is granted only to the database; the wiki installer uses
+the application database account.
 
 Prepare just the writable setup directory and give the container's PHP user access
 to it. This changes neither the tracked parent directory nor an existing normal
@@ -79,6 +81,8 @@ schema and creates the initial CirrusSearch indexes. The same custom path is use
 by the setup web process and CLI commands. Do not reuse the fresh installer for
 an existing populated wiki.
 
+### Older published images
+
 Older published images may still write `$wgAntivirus = false` when ClamAV is off
 and fail validation after installing the database. Only for that exact error,
 correct the generated file and finish the update:
@@ -95,34 +99,41 @@ errors instead of bypassing validation.
 
 ### Switch to normal operation
 
-Copy the generated settings into a **new** normal-operation file. An existing live
-configuration must not be overwritten. These commands create the destination
-exclusively and limit access before copying any credentials:
+Keep `data/mediawiki/conf/mw_local_settings/LocalSettings.php` in place. Preserve
+an existing ignored `compose.local.yml`; otherwise copy the example:
 
 ```bash
-(umask 077; set -o noclobber; docker compose exec -T mediawiki \
-  cat /var/www/html/conf/LocalSettings.php > data/mediawiki/conf/LocalSettings.php)
-test -s data/mediawiki/conf/LocalSettings.php
-
-docker compose run --rm --no-deps --user root --entrypoint sh \
-  -v ./data/mediawiki/conf/LocalSettings.php:/setup-config mediawiki \
-  -c 'chown www-data:www-data /setup-config && chmod 640 /setup-config'
+cp -n compose.local.yml.example compose.local.yml
 docker compose stop mediawiki
 ```
 
-On Linux, this one file belongs to the image's `www-data` identity. Docker Desktop
-may represent ownership differently; PHP must be able to read it. Preserve its
-keys and make the required private backup. The setup directory remains available
-until you deliberately archive it.
+Enable its commented configuration environment and directory mount:
 
-Replace `:compose.setup.yml` with `:compose.config.yml` in `.env`; keep the same
-project, optional profiles and other required overlays. Store `.env.mwsetup`
-securely or remove it after installation. Normal operation does not load that file
-or pass setup administrator credentials into MediaWiki.
+```yaml
+services:
+  mediawiki:
+    environment:
+      MW_CONFIG_FILE: ${MW_CONFIG_FILE}
+    volumes:
+      - ./data/mediawiki/conf/mw_local_settings:/var/www/html/conf/:rw
+```
+
+Set the selected file and replace the active setup selection in `.env`:
 
 ```dotenv
-COMPOSE_FILE=compose.yml:compose.config.yml
+MW_CONFIG_FILE=/var/www/html/conf/LocalSettings.php
+COMPOSE_FILE=compose.yml:compose.local.yml
 ```
+
+Omit `compose.config.yml` on this route: the directory mount plus `MW_CONFIG_FILE`
+select the generated file directly. Neither host settings file is copied or
+overwritten. Keep existing labels and personal entries in the local overlay.
+The directory is intentionally writable; retain the container PHP user's access
+on Linux.
+
+Keep the same project, optional profiles and required secrets overlay. Store
+`.env.mwsetup` securely or remove it after installation. Normal operation no longer
+loads that file or passes setup administrator credentials to MediaWiki.
 
 ```bash
 docker compose up -d --wait --wait-timeout 180
@@ -132,8 +143,8 @@ curl -fsS 'http://localhost:8080/api.php?action=query&meta=siteinfo&format=json'
 
 Use your actual URL/port for the API check. Expect healthy services and a JSON
 response containing `query`. Check login, edits, uploads and full-text search.
-Normal mode mounts the generated settings read-only at the standard
-`/var/www/html/LocalSettings.php` path and restores the job/update choices in `.env`.
+Normal mode uses the selected `/var/www/html/conf/LocalSettings.php` and restores
+the job/update choices in `.env`.
 Do not leave `MW_AUTO_UPDATE=true` after a controlled upgrade.
 
 ## Local setup variant
@@ -144,11 +155,11 @@ For a first installation with locally built images, select:
 COMPOSE_FILE=compose.yml:compose.setup.yml:compose.dev.yml
 ```
 
-Use the same preparation, installer and configuration-copy steps above, replacing
+Use the same preparation, installer and local-overlay steps above, replacing
 `docker compose pull` with `docker compose build --pull`. Afterwards select:
 
 ```dotenv
-COMPOSE_FILE=compose.yml:compose.config.yml:compose.dev.yml
+COMPOSE_FILE=compose.yml:compose.dev.yml:compose.local.yml
 ```
 
 Append personal overlays and `compose.secrets.yml` consistently when required.
@@ -200,3 +211,13 @@ as a separate security action and review sessions/integrations; do not assume
 changing the example file changes an installed wiki. See MediaWiki's official
 [secret-key](https://www.mediawiki.org/wiki/Manual:$wgSecretKey) and
 [upgrade-key](https://www.mediawiki.org/wiki/Manual:$wgUpgradeKey) documentation.
+
+## Access policy
+
+The generated settings retain MediaWiki's standard access policy, including
+anonymous reading and editing. Loading Lockdown alone does not configure namespace
+restrictions. Decide the intended access policy before public deployment and
+apply explicit changes to the private `LocalSettings.php` if needed. The
+[MediaWiki access-control guide](https://www.mediawiki.org/wiki/Manual:Preventing_access)
+also covers separate protection for uploaded files. The stack does not silently
+turn a new wiki into a private wiki.

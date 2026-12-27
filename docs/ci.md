@@ -1,7 +1,7 @@
 # CI and Trivy policy
 
-This describes step 3 of Repository Standard v1. The subsequent release migration
-is documented in the [release guide](releases.md). Branch protection remains deferred; `CI required`
+This describes the shared CI implementation. Release operation is documented
+in the [release guide](releases.md). Branch protection remains deferred; `CI required`
 is a workflow result, not an assertion that GitHub enforces branch rules.
 
 ## Plan and execute only applicable checks
@@ -45,9 +45,19 @@ the MemcachePHP security test. The scanner verifies the receipt again and scans
 the recorded IDs. Missing images, wrong platforms or changed tags fail.
 
 There is no CI push to GHCR and no registry login. PR jobs do not need production
-secrets. `CI required` always evaluates lint and architecture-job results; a
+secrets. `CI required` always evaluates lint, changed-commit secret scanning and architecture-job results; a
 skipped stack is accepted only when the successful planner explicitly selected it.
 New pushes can cancel stale CI runs on the same PR/branch.
+
+## Secret scanning
+
+The independent secret job checks changed commits on every CI event, even when
+images are skipped. A separate scheduled/manual workflow checks all reachable
+history monthly. Both use `tests/secret-check.sh`, the same checksummed Gitleaks
+binary and narrow reviewed exceptions. Findings and technical failures fail;
+only metadata reports are retained for seven days. Genuine historical findings
+remain blocking. See [secret scanning](secret-scanning.md) for scope, commands,
+redaction and initial findings.
 
 ## Full-stack E2E and isolation
 
@@ -77,7 +87,7 @@ These tests do not replace a production-data upgrade rehearsal.
 
 ## Vulnerability evidence and gate
 
-Trivy 0.70.0 is pinned, including download checksums, in `lint-tools.json`.
+Trivy 0.77.0 is pinned, including download checksums, in `lint-tools.json`.
 `tests/scan-images.sh` performs one vulnerability scan per own image to JSON:
 
 - JSON and derived SARIF retain UNKNOWN, LOW, MEDIUM, HIGH and CRITICAL findings,

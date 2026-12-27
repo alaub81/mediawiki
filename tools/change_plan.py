@@ -21,6 +21,12 @@ CHECK_ONLY = {
     "tests/test_install_lint_tools.py",
     "tests/test_dependency_config.py",
     "tests/test_compose.py",
+    ".gitleaks.toml",
+    ".gitleaksignore",
+    ".github/workflows/secret-history.yml",
+    "tools/secret_scan.py",
+    "tests/secret-check.sh",
+    "tests/test_secret_scan.py",
 }
 
 

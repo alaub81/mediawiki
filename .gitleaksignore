@@ -1,0 +1,26 @@
+# Exact historical false positives reviewed 2026-12-27; owner: alaub81.
+# Review by 2027-03-27. No real wiki keys are excluded. See docs/secret-scanning.md.
+# Public fixture credentials, example placeholders and variable-based curl healthchecks.
+facd2e09f08afc5926628eead477436a5c876229:archive/2026-11-19-compose-base-dev/.env.ci-test:generic-api-key:13
+facd2e09f08afc5926628eead477436a5c876229:archive/2026-11-19-compose-base-dev/compose.dev.yml:curl-auth-user:207
+facd2e09f08afc5926628eead477436a5c876229:archive/2026-11-19-compose-base-dev/compose.yml:curl-auth-user:197
+facd2e09f08afc5926628eead477436a5c876229:archive/2026-11-19-compose-base-dev/compose.setup.yml:curl-auth-user:206
+31dbf73cb1673135f0a3fab6f3290fbfd235d7f5:tests/e2e.env:generic-api-key:5
+b776ba6d517e3e9886664f5b7822e2f3e7dcd2ad:docs/development.md:generic-api-key:95
+a79525009e84611938edbe32b3af20490ec5e92b:.env.example:generic-api-key:57
+b2f49b98c90d0f34a6fbc3cda94d11812ba6da4d:docker-compose.dev.mwsetup.yml:curl-auth-user:206
+af185b22f4ef6b9c130af71158d1d0e404611fa2:docker-compose.example.yml:curl-auth-user:188
+af185b22f4ef6b9c130af71158d1d0e404611fa2:docker-compose.dev.yml:curl-auth-user:198
+18b384102e686d30245057938845eb032fba5549:.env.ci-test:generic-api-key:11
+69dcb4374a05757762a4f5ebe100585f4c2e5815:.github/workflows/ci.yml:generic-api-key:121
+9d8f86921be9e1bf340a657e5cf0b00b8d7b8f14:.env.ci:generic-api-key:5
+# Identical fixture lines also introduced by historical merge commits.
+d623ff86a3149fe26b4683a3543df9f93b909ac3:archive/2026-11-19-compose-base-dev/compose.dev.yml:curl-auth-user:207
+1134ad514cb664c95563e07f2c4b09403611fbc5:archive/2026-11-19-compose-base-dev/compose.dev.yml:curl-auth-user:207
+d623ff86a3149fe26b4683a3543df9f93b909ac3:archive/2026-11-19-compose-base-dev/compose.yml:curl-auth-user:197
+d623ff86a3149fe26b4683a3543df9f93b909ac3:archive/2026-11-19-compose-base-dev/compose.setup.yml:curl-auth-user:206
+1134ad514cb664c95563e07f2c4b09403611fbc5:archive/2026-11-19-compose-base-dev/compose.setup.yml:curl-auth-user:206
+1134ad514cb664c95563e07f2c4b09403611fbc5:archive/2026-11-19-compose-base-dev/compose.yml:curl-auth-user:197
+1134ad514cb664c95563e07f2c4b09403611fbc5:archive/2026-11-19-compose-base-dev/.env.ci-test:generic-api-key:13
+d623ff86a3149fe26b4683a3543df9f93b909ac3:archive/2026-11-19-compose-base-dev/.env.ci-test:generic-api-key:13
+5f2ddad297a689d7b6171a35bf2507bd894791bc:.env.example:generic-api-key:57

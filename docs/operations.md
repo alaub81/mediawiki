@@ -4,7 +4,7 @@
 
 Preserve the Compose project name, database/upload volumes, credentials and
 private `LocalSettings.php` when changing images. Back up first, read the release
-notes and the README's [production migration notes](../README.md#production-upgrade-from-145x-to-146),
+notes and the [production migration notes](upgrading.md),
 then test the same upgrade against a separate restored instance. Review extension
 and search-backend compatibility before changing the MediaWiki release line.
 An image rollback alone does not undo database schema changes.
@@ -50,3 +50,14 @@ For normal checks and diagnostics, use the README's
 [scheduled jobs](../README.md#scheduled-jobs),
 [persistent volumes](../README.md#persistent-volumes) and
 [troubleshooting](../README.md#troubleshooting) sections.
+
+## Resource planning
+
+Historical measurements before Wanda 4 (with a separate Elasticsearch service) on a Docker Desktop VM with 7.75 GiB allocated (27 September 2026, `docker stats`, roughly four seconds between samples):
+
+| Profile | Containers | Highest sampled total | Observation |
+| --- | ---: | ---: | --- |
+| Core services, optional profiles disabled | 5 | 1.57 GiB | Two minutes, including startup from a stopped stack |
+| Former full stack (`clamav,elasticsearch`) | 7 | 3.61 GiB | Four minutes, adding the optional services to the running core stack |
+
+An earlier full-stack snapshot showed 4.07 GiB (ClamAV 0.99 GiB, Elasticsearch 1.26 GiB, OpenSearch 1.44 GiB, other services 0.39 GiB). Each measured profile answered 120 read-only API requests (site information, search, recent changes) successfully. A bounded search-index update processed only one page, and the MediaWiki database updater found no pending schema changes. At the end of the full-profile run, cgroup swap usage was zero and no container had been OOM-killed or restarted. These short runs on a nearly empty wiki do not establish minimum RAM or worst-case peaks. Leave room for larger indexes and maintenance jobs and, on Docker Desktop, allocate the memory to the Docker VM.

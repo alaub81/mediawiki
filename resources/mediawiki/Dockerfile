@@ -80,8 +80,6 @@ COPY patches/wanda-utf8-truncation.patch /tmp/wanda-utf8-truncation.patch
 COPY patches/wanda-codex-fullscreen-icon.patch /tmp/wanda-codex-fullscreen-icon.patch
 # Backport semantic snippet escaping while retaining CirrusSearch REL1_47.
 COPY patches/cirrussearch-semantic-escaping.patch /tmp/cirrussearch-semantic-escaping.patch
-# The official 1.47.1 vendor bundle has Guzzle 7.18.0, but core still requires 7.17.0.
-COPY patches/mediawiki-guzzle-requirement.patch /tmp/mediawiki-guzzle-requirement.patch
 
 RUN set -eux; \
     apt-get update; \
@@ -104,11 +102,6 @@ RUN set -eux; \
     apply_patch /tmp/wanda-utf8-truncation.patch; \
     apply_patch /tmp/wanda-codex-fullscreen-icon.patch; \
     apply_patch /tmp/cirrussearch-semantic-escaping.patch; \
-    if [ "$MEDIAWIKI_VERSION" = '1.47.1' ]; then \
-      apply_patch /tmp/mediawiki-guzzle-requirement.patch; \
-    else \
-      rm -f /tmp/mediawiki-guzzle-requirement.patch; \
-    fi; \
     php maintenance/checkComposerLockUpToDate.php; \
     apt-get purge -y --auto-remove patch; \
     apt-get clean; \

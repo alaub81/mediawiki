@@ -27,7 +27,7 @@ exceptions retain their existing versions.
 | ParserOutput and other deprecated extension APIs are removed | Use matching `REL1_47` branches and exercise the independently versioned extensions in runtime tests. |
 | Special rollback note for upgrades directly from 1.43 | The documented ParserCache caveat concerns rollback from 1.47 to 1.43; this checkout upgrades from 1.46.5. Database rollback still requires the appropriate backup. |
 
-See the [production upgrade checklist](../README.md#production-upgrade-from-146x-to-1471)
+See the [production upgrade checklist](upgrading.md#production-upgrade-from-146x-to-147)
 for the order of operations. Existing production data and settings are not
 changed by the disposable E2E suite.
 
@@ -66,12 +66,11 @@ exactly 7.17.0. The dependency checker therefore aborts the database updater.
 The 1.47.1 release notes list the upgrade to 7.18.0, and the vendor bundle
 already contains that version.
 
-The [Guzzle requirement patch](../resources/mediawiki/patches/mediawiki-guzzle-requirement.patch)
-aligns this one requirement with the supplied vendor code. It applies only when
-`MEDIAWIKI_VERSION=1.47.1`; subsequent patch releases skip it. Every build now
-runs `maintenance/checkComposerLockUpToDate.php`, including builds of future
-1.47.x images. Dependency checks remain mandatory, and no library is downgraded
-or broadly updated to work around the mismatch.
+That historical Guzzle workaround was removed after the source moved to 1.47.2:
+its requirement and bundled version now both equal 7.19.1. The dependency checker
+remains enabled. See the [current source-patch review](patches.md) for all retained
+patches and current upstream commit evidence. The preceding table records the
+original 1.47.1 review rather than the current source pins.
 
 ## Future patch releases
 
@@ -99,7 +98,7 @@ architecture jobs in GitHub CI.
   `MW_AUTO_UPDATE=true` successfully applies the schema changes. The test
   verifies unchanged settings, preserved page content and a preserved upload,
   then runs the full application checks against that upgraded database.
-- The final build applies all five patches without offsets or fuzz and passes
+- That historical 1.47.1 build applied all five patches without offsets or fuzz and passes
   the Composer dependency check.
 - Trivy passes the configured gate for both application images: no fixable
   CRITICAL findings. Both base images still have two unfixed CRITICAL findings;

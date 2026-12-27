@@ -1,8 +1,8 @@
 # Releases and package refreshes
 
-This is step 4 of Repository Standard v1. It changes release automation, not the
-application Dockerfiles or dependency-update policy. Branch protection remains
-deferred and KIWIOne is outside this migration.
+This guide covers release automation and package refreshes. Source compatibility
+and patch decisions are covered separately in [patches](patches.md) and
+[dependency policy](dependencies.md). Branch protection remains deferred.
 
 ## Regular release
 

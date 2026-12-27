@@ -62,13 +62,15 @@ def main():
             if not args.skip_build:
                 run(*command, "build", "--pull")
             if args.source_root.resolve() == ROOT:
-                check_setup_lifecycle(
-                    {
-                        name: config["services"][name]["image"]
-                        for name in ("mediawiki", "memcachephp")
-                    },
-                    args.reports / "setup",
-                )
+                for use_secrets in (False, True):
+                    check_setup_lifecycle(
+                        {
+                            name: config["services"][name]["image"]
+                            for name in ("mediawiki", "memcachephp")
+                        },
+                        args.reports / ("setup-secrets" if use_secrets else "setup"),
+                        use_secrets=use_secrets,
+                    )
             # Strip build definitions so reused images cannot trigger an implicit build.
             for service in config["services"].values():
                 service.pop("build", None)

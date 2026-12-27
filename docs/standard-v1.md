@@ -1,48 +1,72 @@
 # Repository Standard v1: MediaWiki profile
 
-This repository builds the MediaWiki and MemcachePHP images for `linux/amd64`
-and `linux/arm64`. The migration is staged; this document does not certify that
-every target-standard requirement or production scenario is already satisfied.
-The shared target document is maintained outside this repository under
-`/GIT/REPOSITORY-STANDARD-v1.md` (the local checkout directory may differ).
+Reviewed on 2026-12-27 against the shared `REPOSITORY-STANDARD-v1.md` dated
+2026-11-14, maintained outside this repository under `/GIT/` (local checkouts may
+use a different parent directory). This profile covers `mediawiki-custom` and
+`memcachephp` on `linux/amd64` and `linux/arm64`. It records verified behavior and
+open requirements; it is not a blanket claim of complete conformity.
 
-| Area | Repository implementation |
+## Review by standard area
+
+| Standard area | Repository status and evidence |
 | --- | --- |
-| Structure | Image-specific files under `resources/mediawiki` and `resources/memcachephp`; [layout and Compose migration](repository-structure.md). |
-| Compose modes | Shared runtime base, read-only config overlay and local-build overlay selected through `.env`; [mode selection](compose-modes.md). The first-install setup is also an overlay; private setup/secrets env files are copied from tracked `.example` templates. |
-| Local verification | Shared lint/test entry points and pinned tool releases with checksums; [development](development.md). |
-| CI and security | Change planning, native tests for both architectures, shared image artifacts, fixable CRITICAL gates and independently uploaded full SARIF; [CI](ci.md). |
-| Releases | Successful source CI required before publication, compatible image reuse, explicit alias promotion and automatic release notes; [releases](releases.md). |
-| Dependencies | Renovate regular updates, Dependabot security ownership, compatibility ranges and Supercronic allowlist; [dependency policy](dependencies.md). |
-| Documentation | Root README keeps local builds, setup, profiles, maintenance and advanced features; detailed [installation](installation.md) and [operations](operations.md) guides supplement it. |
-| GitHub metadata | Issue/PR templates, security policy, release-note configuration and `.github/FUNDING.yml`. |
+| Layout and build contexts | Image inputs are self-contained under `resources/mediawiki` and `resources/memcachephp`, each with a Dockerfile and `.dockerignore`. Operator templates remain outside image contexts; private runtime files are ignored. The secrets overlay no longer grants the database-root credential to MediaWiki, whose installer uses the application DB account. See [layout](repository-structure.md). |
+| README and English documentation | README follows the user journey: features, requirements/compatibility, full installation, local build, optional features, configuration/operation, checks, help, support and license. Bot schedules, source-patch internals and release automation live under docs. No advanced operating feature was removed. |
+| Setup and Compose | Shared base plus explicit setup/config/dev/local/secrets overlays. The local example preserves commented short-syntax directory mounts and existing monitoring labels. The documented custom-directory route uses `MW_CONFIG_FILE` and omits the standard-path config overlay; it neither copies settings nor keeps setup enabled. Offline parity/profile/secret tests and isolated fresh-install/restart handovers cover this. |
+| Local checks | Shared `linter-check.sh`, `test-check.sh` and `e2e-check.sh` locate the checkout root. Checksummed pinned tools, Ruff and offline behavior tests are reused in CI. Documentation now matches the manifest versions. See [development](development.md). |
+| Change planning | Shared/unknown runtime changes require the complete stack; docs skip application builds. Both current-source images are built once per architecture and reused for E2E and scanning. `CI required` checks expected results, including skips/failures. |
+| Trivy | Full JSON/SARIF, advisory HIGH output and a separate fixable CRITICAL gate are implemented and covered by behavior tests. Reports are retained seven days, including after failure. CI and releases scan immutable tested own-image IDs on both architectures. Weekly release refreshes provide periodic rescans of released images. See [CI](ci.md). |
+| Releases | Exact default-branch commit CI gate, bounded waiting, immutable reuse, no rebuild after validation, verified platform receipts, controlled alias promotion and English release notes are implemented and tested. No release/tag was created by this review. See [releases](releases.md). |
+| Dependency updates | Schedules, minimum age, three-PR limit, explicit Supercronic minor/patch automerge and manual majors are configured and tested. `platformAutomerge=false` deliberately lets Renovate merge; GitHub's disabled native automerge is not by itself a configuration error. App installation/Dependabot activation still need account-side verification. See [dependency policy](dependencies.md). |
+| GitHub metadata | English issue/PR templates, MIT license, repository-specific security policy and `.github/FUNDING.yml` with `buy_me_a_coffee: alaub81` are present. Default branch is `main`; the repository is public. Branch protection remains deferred by the shared standard and was not enabled. |
+| Secret scanning | A required independent CI job scans changed commits on PRs/main pushes. A monthly/manual workflow scans all reachable history, including merge changes. Both use the same checksummed Gitleaks and shared local command; only metadata evidence is retained for seven days. Narrow fixture exceptions retain genuine historical findings as failures. Local functional verification is complete; hosted execution follows commit/push. See [secret scanning](secret-scanning.md). |
+| Container privilege/read-only defaults | **Documented SOLL deviation:** Apache/PHP configuration, volume preparation and Supercronic startup currently require a writable root-owned startup process; PHP workers and scheduled PHP jobs run as `www-data`. The automatic schema updater still runs as root. The current images do not enforce a fully read-only root filesystem. |
 
-Documentation and source comments are written in English. Localized product text
-and user-selected wiki languages may remain localized. README revisions must
-preserve existing functionality, commands and operational caveats; if a detailed
-procedure moves to another document, keep a descriptive link in the README.
-Do not replace advanced features with a shortened generic quickstart.
+## Current source-patch decision
 
-## Outstanding work and verification limits
+The four extension patches remain necessary with the selected sources, including
+the latest Wanda master. The MediaWiki 1.47.1-only Guzzle workaround was removed
+because official 1.47.2 requirements and installed Guzzle both equal 7.19.1. The
+build still checks Composer consistency. The [patch review](patches.md) links the
+exact upstream commits and separates bug fixes from the local retrieval option.
 
-- Fixable CRITICAL image findings block releases. HIGH findings remain visible in scan reports.
-- Dependabot alerts/security-update activation and current Mend application mode
-  need account-side verification; see the dependency policy.
-- The published installer currently writes an invalid boolean antivirus value
-  with ClamAV disabled. The installation guide records a targeted workaround.
-  A runtime fix and a full custom-path/setup-variant regression remain follow-ups.
-- Extension branch fallback, ineffective extension/skin build arguments, scheduled
-  job permissions, CirrusSearch bootstrap behavior and other historical review
-  items remain visible in the [backlog](../notices_and_todos.md).
-- A production backup/restore exercise remains an operator responsibility.
+## Verification and availability limits
 
-The repository maintainer owns these follow-ups; review open blockers before the
-next release. Branch protection is deferred by explicit decision. Kiwione is
-outside this migration and remains unchanged.
+- Fresh images were built with refreshed extension sources. The full 35-step E2E
+  suite, MemcachePHP security checks and the setup-to-normal local-override
+  handover passed in isolated projects. Fresh installation and handover also
+  passed with file-backed secrets, including verification that MediaWiki cannot
+  read the database-root secret. The handover deliberately retains a
+  conflicting old settings file and proves it is neither loaded nor overwritten.
+  The selected custom-directory configuration remains writable as requested;
+  existing private local overlays are not rewritten.
+- The private-wiki RelatedArticles regression demonstrates that a credentialed
+  thumbnail query works and the upstream wildcard-origin request loses read
+  access. UTF-8, Codex icons and semantic snippets retain their runtime tests.
+- The local run uses the host architecture and amd64 emulation for OpenSearch.
+  New native amd64/arm64 CI and image scans are required after these changes are
+  committed; earlier CI is not evidence for an uncommitted revision.
+- The latest published project release inspected was `v1.46.20` (2026-12-23),
+  predating this 1.47 source tree. README distinguishes source-tree instructions
+  from available release images and supplies a complete local-build route.
+- Older published images can still contain the antivirus boolean generator bug;
+  the current source generates `null` and the disabled-ClamAV setup lifecycle is
+  tested. The [installation guide](installation.md#older-published-images)
+  retains the targeted old-image workaround.
+- Production backup/restore and a paid external Wanda provider are operator
+  checks; isolated fake-provider E2E does not certify either of them.
 
-On 2026-11-19, the published-image installation procedure, including the stated
-antivirus workaround, was tested in a disposable core-stack project. All services
-became healthy, siteinfo returned successfully, and the same wiki remained
-accessible after recreating MediaWiki with the protected read-only settings mount.
-The test project's containers, networks and volumes were removed afterwards.
-This verifies that procedure, not every historical setup or secrets variant.
+## Follow-up ownership and review dates
+
+These entries record remaining work, not approved exceptions to MUST requirements.
+
+| Item | Owner | Review by | Next action |
+| --- | --- | --- | --- |
+| Historical secret findings and hosted scan execution | `alaub81` | 2027-01-10 | Confirm CI after push and the monthly/manual workflow; verify affected deployments and handle exposed historical keys separately. Real findings remain failures. |
+| Account-side Dependabot and Mend activation | `alaub81` | 2027-01-10 | Verify the actual installed app access and security-update settings; repository YAML alone is not proof. |
+| Root startup, root schema updater and writable root filesystem | `alaub81` | 2027-03-27 | Rework privilege separation/write paths and prove install, update, cron, uploads and restarts before tightening defaults. |
+| Remaining application backlog | `alaub81` | 2027-03-27 | Review unsafe Cirrus bootstrap, ineffective custom build arguments and other [historical items](../notices_and_todos.md). |
+
+Historical migration records remain available in Git. Documentation and code
+comments are English; localized wiki product text and user-selected languages
+are intentionally retained.

@@ -43,6 +43,38 @@ jobs:
         if: steps.plan.outputs.tests == 'true'
         run: ./tests/test-check.sh
 
+  secrets:
+    name: Secret scan (changed commits)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7
+        with:
+          python-version: '3.15'
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6
+        with:
+          path: .lint-tools
+          key: native-checks-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lint-tools.json') }}
+      - name: Scan every changed commit, including merge changes
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: >-
+          ./tests/secret-check.sh --mode changes --base "$BASE_SHA" --head "$HEAD_SHA"
+          --report "$RUNNER_TEMP/secrets/report.json"
+      - name: Keep metadata-only secret scan evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7
+        with:
+          name: secret-scan-changes
+          path: ${{ runner.temp }}/secrets/
+          retention-days: 7
+          if-no-files-found: warn
+
   stack:
     name: Stack (${{ matrix.arch }})
     needs: lint
@@ -162,18 +194,20 @@ jobs:
   ci_result:
     name: CI required
     if: always()
-    needs: [lint, stack]
+    needs: [lint, secrets, stack]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - name: Require all applicable checks to pass
         env:
           LINT_RESULT: ${{ needs.lint.result }}
+          SECRET_RESULT: ${{ needs.secrets.result }}
           STACK_RESULT: ${{ needs.stack.result }}
           RUNTIME: ${{ needs.lint.outputs.runtime }}
         run: |
-          echo "lint=$LINT_RESULT stack=$STACK_RESULT runtime=$RUNTIME"
+          echo "lint=$LINT_RESULT secrets=$SECRET_RESULT stack=$STACK_RESULT runtime=$RUNTIME"
           [[ "$LINT_RESULT" == success ]]
+          [[ "$SECRET_RESULT" == success ]]
           if [[ "$RUNTIME" == true ]]; then
             [[ "$STACK_RESULT" == success ]]
           else

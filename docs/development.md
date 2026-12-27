@@ -22,21 +22,27 @@ runs reuse matching installed versions. All generated tools/caches are ignored.
 
 | Tool | Pinned version | Declaration |
 | --- | --- | --- |
-| ShellCheck | 0.11.0 | `lint-tools.json` |
-| Hadolint | 2.15.1 | `lint-tools.json` |
+| ShellCheck | 0.12.0 | `lint-tools.json` |
+| Hadolint | 2.17.0 | `lint-tools.json` |
 | Actionlint | 1.7.12 | `lint-tools.json` |
-| Trivy | 0.70.0 | `lint-tools.json` |
-| Ruff | 0.17.5 | `tests/requirements-lint.txt` |
+| Trivy | 0.77.0 | `lint-tools.json` |
+| Ruff | 0.17.8 | `tests/requirements-lint.txt` |
 | yamllint | 1.38.0 | `tests/requirements-lint.txt` |
-| PyYAML | 6.0.3 | `tests/requirements-lint.txt` |
+| PyYAML | 6.0.5 | `tests/requirements-lint.txt` |
 | pathspec | 1.1.1 | `tests/requirements-lint.txt` |
 
 Native release downloads must match their platform-specific SHA-256 checksums.
 An existing executable with the required version can instead be copied from
 the host PATH into the isolated tool directory. Hadolint has no macOS binary in
-this manifest, so macOS users must provide Hadolint 2.15.1 on PATH first. Missing
+this manifest, so macOS users must provide Hadolint 2.17.0 on PATH first. Missing
 assets, wrong versions and checksum failures stop the check; they are not skipped.
 Keep all platform versions/checksums together when updating the manifest.
+
+On macOS, a wrapper on PATH can run the exact pinned Hadolint container if a
+native build is unavailable. It must forward the arguments and mount the current
+checkout read-only at the same path; the installer still checks its reported
+version. This requires Docker for that local linter. Do not silently substitute
+an older installed Hadolint version.
 
 ## Before every commit
 
@@ -83,6 +89,12 @@ These commands locate the checkout independently of the caller's directory:
 ./tests/integration-check.sh
 ./tests/e2e-check.sh
 ```
+
+Changed-commit CI and monthly history secret scans share
+`./tests/secret-check.sh`. See [secret scanning](secret-scanning.md) for commit
+arguments, narrow exceptions and metadata-only evidence. The offline checks
+install checksummed Gitleaks 8.30.1 and exercise real detection on disposable
+repositories; they do not scan your private working configuration.
 
 The scripts reject unsupported arguments and return
 a nonzero status when a prerequisite or check fails.
@@ -164,8 +176,8 @@ network access; full E2E testing is intentionally separate from offline checks.
 
 Before the main suite, current-source runs exercise the tracked setup overlay on
 a separate empty project: required administrator password, fresh installation,
-web/API access and transition to the normal read-only configuration with schema
-update and jobs. Both phases reuse the same built images. Historical release
+web/API access and transition to the custom directory configuration with schema
+update and jobs, both with environment passwords and file-backed secrets. Both phases reuse the same built images. Historical release
 checkouts keep their existing E2E flow.
 
 The runner creates a random Compose project, loopback port and temporary fixture
@@ -179,3 +191,13 @@ Release automation passes `--source-root` to resolve runtime settings from the
 same selected checkout as its image build. Historical `docker-compose.example.yml`
 layouts are recognized; they still need qualifying CI and successful current
 release validation. No historical validation bypass is provided.
+
+## Image customization limit
+
+`MW_INSTALL_EXTENSIONS` and `MW_INSTALL_SKINS` are currently fixed Dockerfile
+`ENV` lists. The similarly named build arguments passed by the development/test
+overlays do not override those values because the Dockerfile does not declare
+them as `ARG`. Do not assume a build-argument change installed a new extension or
+skin. The source lists and `extensions.sources` must be reviewed together. This
+pre-existing limitation remains tracked in the backlog; this documentation review
+does not silently change the installed extension set.

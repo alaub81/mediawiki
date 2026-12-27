@@ -1,0 +1,18 @@
+title = "MediaWiki secret scanning"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Unusable OATH placeholder in public env templates; owner alaub81; review 2027-03-27"
+condition = "AND"
+paths = ['''^\.env\.(secrets\.)?example$''']
+regexTarget = "secret"
+regexes = ['''^GENERATE_YOUR_OWN_KEY_WITH_OPENSSL$''']
+
+[[allowlists]]
+description = "Disposable E2E database fixture only; owner alaub81; review 2027-03-27"
+condition = "AND"
+paths = ['''^tests/e2e\.env$''']
+regexTarget = "secret"
+regexes = ['''^ciRootPassw0rd$''']

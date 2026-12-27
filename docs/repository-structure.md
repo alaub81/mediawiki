@@ -1,9 +1,8 @@
 # Repository structure
 
-This is step 1 of the staged Repository Standard v1 migration. It organizes
-files and repository templates. CI/release behavior, dependency-update policy,
-application behavior and the wider documentation review are separate steps.
-Branch protection remains deferred. No other repository is changed.
+This repository separates image inputs, operating configuration, tests and
+maintainer tooling. The [Standard v1 profile](standard-v1.md) records current
+verification and open requirements. Branch protection remains deferred.
 
 ## File responsibilities
 
@@ -27,8 +26,8 @@ Branch protection remains deferred. No other repository is changed.
 The image contexts remain self-contained. The host-only commit lookup utility
 and NGINX example have moved out of `resources/`. They are not image inputs.
 Local checks now use `tests/linter-check.sh`, `tests/test-check.sh` and
-`tests/integration-check.sh`. See the [development guide](development.md) for
-the step 2 tooling.
+`tests/e2e-check.sh`. See the [development guide](development.md) for
+tool versions and commands.
 
 ## Compose filename migration
 
@@ -72,7 +71,7 @@ overrides or project selection. The archived pre-migration files remain availabl
 Run commands from the repository root. The setup variant is now also an overlay:
 select `compose.yml:compose.setup.yml` and optionally append `:compose.dev.yml`.
 Follow the [installation guide](installation.md) for the explicit installer and
-transition to the normal read-only settings mount.
+transition to normal operation with the local configuration override.
 All overlay paths are resolved relative to the first Compose file, so keep the
 root-level base file first:
 

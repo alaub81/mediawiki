@@ -29,7 +29,7 @@ section distinguishes later work from findings that still need investigation.
   <https://securityheaders.com/?q=https%3A%2F%2Flhlab.wiki&followRedirects=on>
   <https://pagespeed.web.dev/analysis/https-lhlab-wiki-wiki-Dimplex_Wärmepumpe_Smart-Grid_mit_Shelly_Relais/57ygqq2725?form_factor=mobile>
 - [ ] Update the wiki article.
-- [ ] Evaluate using the example Compose file as a base and all other variants as overlays. This is a proposal, not the current standalone-variant contract.
+- [x] Use the base Compose file with setup/config/dev/local overlays. See the current [Compose modes](docs/compose-modes.md); older standalone variants are historical.
 - [ ] Consider `BIND_ADDRESS=127.0.0.1`.
 
 Maintenance command reference (run against the correct configuration and service):
@@ -117,6 +117,20 @@ Arguments:
 
 Use the current [installation guide](docs/installation.md) for credentials, exact
 commands, configuration persistence, permissions and known variant limitations.
+
+## Follow-up review: 2026-12-27
+
+The [current Standard v1 profile](docs/standard-v1.md) and
+[source-patch audit](docs/patches.md) supersede outdated status statements in the
+historical review below. The source now has an executable setup overlay, an
+explicit custom-directory handover through the ignored local override, no extension
+branch fallback, checked source refs, and a valid `null` antivirus-off setting.
+The current README separates user operation from maintainer policy. Changed-commit
+CI and monthly/manual history secret scans now share a checked local entry point;
+genuine historical findings remain blocking and require separate handling.
+Privilege separation, custom build arguments and the remaining application
+backlog are still open; do not treat all historical checkboxes as
+current failures or as evidence that those items were fixed.
 
 ## Historical code and README review: 2026-09-27
 

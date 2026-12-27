@@ -37,7 +37,16 @@ class ChangePlanTests(unittest.TestCase):
         self.assertEqual(affected_images(None), list(IMAGES))
 
     def test_lint_only_updates_run_tests_without_application_builds(self):
-        for name in ("lint-tools.json", "renovate.json", "tests/install_lint_tools.py"):
+        for name in (
+            "lint-tools.json",
+            "renovate.json",
+            "tests/install_lint_tools.py",
+            "tools/secret_scan.py",
+            "tests/test_secret_scan.py",
+            ".gitleaks.toml",
+            ".gitleaksignore",
+            ".github/workflows/secret-history.yml",
+        ):
             with self.subTest(name=name):
                 plan = ci_plan([name])
                 self.assertFalse(plan["runtime"])

@@ -154,3 +154,18 @@ expose whether Dependabot alerts/security updates are enabled. Check those two
 switches in repository Settings → Security → Code security (the exact navigation
 can vary). A committed `dependabot.yml` does not activate missing account settings.
 Do not enable branch protection as part of this check.
+
+## Refreshing image sources locally
+
+Release-branch sources are recorded in `resources/mediawiki/extensions.sources`.
+The image records the resolved source commits in
+`/usr/local/share/mediawiki-extension-commits`. To invalidate the clone layer for
+a deliberate local refresh:
+
+```bash
+docker build --build-arg MW_EXTENSION_REFRESH="$(date -u +%s)" resources/mediawiki
+```
+
+CI/release builds invalidate this layer as part of their build identity. Source
+strategy, update windows and bot ownership are maintainer concerns; keep them out
+of the end-user README. The reviewed local patches are listed in [patches](patches.md).
