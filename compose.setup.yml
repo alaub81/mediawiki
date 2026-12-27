@@ -198,7 +198,7 @@ services:
 
   opensearch:
     platform: ${OPENSEARCH_PLATFORM:-linux/amd64}
-    image: docker-registry.wikimedia.org/repos/search-platform/cirrussearch-opensearch-image:${OPENSEARCH_VERSION:-v1.3.20-12}
+    image: docker-registry.wikimedia.org/repos/search-platform/cirrussearch-opensearch-image:${OPENSEARCH_VERSION:-v3.8.0-6}
     restart: unless-stopped
     environment:
       - TZ=${TZ:-UTC}

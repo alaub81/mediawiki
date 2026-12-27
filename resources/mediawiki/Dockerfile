@@ -57,6 +57,8 @@ COPY --chmod=0755 generate-rottenlinks.sh /usr/local/bin/generate-rottenlinks.sh
 COPY --chmod=0755 mw-default-setup.sh /usr/local/bin/mw-default-setup.sh
 COPY --chmod=0755 generate-opensearch-index.sh /usr/local/bin/generate-opensearch-index.sh
 COPY --chmod=0755 update-cirrussearch-index.sh /usr/local/bin/update-cirrussearch-index.sh
+COPY migrate-opensearch.php /usr/local/share/mediawiki/migrate-opensearch.php
+COPY --chmod=0755 migrate-opensearch-indexes.sh /usr/local/bin/migrate-opensearch-indexes.sh
 
 # Get Composer Binary from official image
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer

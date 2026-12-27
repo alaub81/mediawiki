@@ -137,6 +137,21 @@ class ComposeTests(unittest.TestCase):
             "/run/secrets/memcachephp_admin_pass",
         )
 
+    def test_opensearch3_preserves_the_existing_volume_identity(self):
+        for variant in ("production", "development", "setup"):
+            with self.subTest(variant=variant):
+                current = self.configurations[(variant, ())]
+                search = current["services"]["opensearch"]
+                self.assertTrue(search["image"].endswith(":v3.8.0-6"))
+                self.assertEqual(len(search["volumes"]), 1)
+                self.assertEqual(search["volumes"][0]["source"], "data_osdata")
+                self.assertEqual(search["volumes"][0]["target"], "/usr/share/opensearch/data")
+                self.assertEqual(
+                    current["volumes"]["data_osdata"]["name"], "mw-config-test_data_osdata"
+                )
+                self.assertNotIn("data_osdata_v3", current["volumes"])
+                self.assertFalse(search.get("ports"))
+
     def test_environment_selection_matches_explicit_files(self):
         implicit = resolve()
         self.assertEqual(implicit, self.configurations[("production", ())])

@@ -193,8 +193,8 @@ class DependencyConfigTests(unittest.TestCase):
             "clamav/clamav-debian": (["1.5.5"], ["1.5.5_base", "1.6.0-rc", "stable"]),
             "memcached": (["1.6.45-alpine"], ["1.6.45", "1.6.45-alpine3.24", "alpine"]),
             "docker-registry.wikimedia.org/repos/search-platform/cirrussearch-opensearch-image": (
-                ["v1.3.20-12", "v1.3.99-123"],
-                ["v2.0.0-1", "v1.4.0-1", "latest"],
+                ["v1.3.20-12", "v2.19.5-4", "v3.8.0-6", "v4.0.0-1", "v10.12.3-45"],
+                ["v4.0.0-rc.1", "v4.0.0-beta-1", "v4.0.0", "latest", "main"],
             ),
         }
         for package, (accepted, rejected) in cases.items():
@@ -210,6 +210,31 @@ class DependencyConfigTests(unittest.TestCase):
             for version in rejected:
                 with self.subTest(package=package, version=version):
                     self.assertNotRegex(version, pattern)
+
+    def test_wikimedia_opensearch_major_updates_remain_separate_and_require_review(self):
+        package = (
+            "docker-registry.wikimedia.org/repos/search-platform/cirrussearch-opensearch-image"
+        )
+        rule = next(
+            rule for rule in CONFIG["packageRules"] if rule.get("matchPackageNames") == [package]
+        )
+        self.assertTrue(rule["separateMultipleMajor"])
+        self.assertFalse(CONFIG["automerge"])
+        versioning = compile_regex(rule["versioning"].removeprefix("regex:"))
+        # Wikimedia rebuild suffixes are numeric build components, not prereleases.
+        for tag, parts in (
+            ("v1.3.20-12", (1, 3, 20, 12)),
+            ("v2.19.5-4", (2, 19, 5, 4)),
+            ("v3.8.0-6", (3, 8, 0, 6)),
+            ("v3.8.0-12", (3, 8, 0, 12)),
+            ("v4.0.0-1", (4, 0, 0, 1)),
+            ("v10.12.3-45", (10, 12, 3, 45)),
+        ):
+            match = versioning.fullmatch(tag)
+            self.assertIsNotNone(match)
+            self.assertEqual(
+                tuple(int(match[key]) for key in ("major", "minor", "patch", "build")), parts
+            )
 
     def test_dependabot_security_ownership_does_not_create_regular_prs(self):
         config = yaml.safe_load((ROOT / ".github/dependabot.yml").read_text())

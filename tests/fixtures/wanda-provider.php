@@ -7,6 +7,11 @@ if ( $_SERVER['REQUEST_METHOD'] === 'GET' ) {
 }
 $request = json_decode( file_get_contents( 'php://input' ), true, 512, JSON_THROW_ON_ERROR );
 if ( $_SERVER['REQUEST_URI'] === '/api/embed' ) {
+    if ( is_file( '/tmp/wanda-fixture-embedding-failure' ) ) {
+        http_response_code( 503 );
+        echo '{"error":"Deliberate migration-test embedding failure"}';
+        return;
+    }
     echo json_encode( [ 'embeddings' => [ array_fill( 0, 1024, 0.1 ) ] ], JSON_THROW_ON_ERROR );
     return;
 }

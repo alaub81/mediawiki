@@ -1,5 +1,11 @@
 # MediaWiki 1.47.1 upgrade review
 
+Follow-up on 2026-12-27: see the [Parsoid and OpenSearch compatibility audit](parsoid-opensearch-compatibility.md)
+for all 51 installed extension manifests, additional rendering tests, newer
+Wikimedia OpenSearch images, and the broadened Renovate policy. The source and
+patch decisions below record the earlier 2026-12-24 review; consult the current
+`extensions.sources` for the latest Wanda pin.
+
 Reviewed on 2026-12-24 against the [1.47.1 release notes](https://github.com/wikimedia/mediawiki/blob/1.47.1/RELEASE-NOTES-1.47),
 the [maintained 1.47 notes](https://www.mediawiki.org/wiki/Release_notes/1.47),
 and the extension sources declared in
@@ -30,8 +36,11 @@ changed by the disposable E2E suite.
 The [CirrusSearch REL1_47 installation notes](https://github.com/wikimedia/mediawiki-extensions-CirrusSearch/blob/REL1_47/README)
 state that OpenSearch 1.3 still works in this release but is deprecated and may
 be removed in the next release. Keep the configured Wikimedia image
-`v1.3.20-12` for this upgrade. Moving to OpenSearch 2 or 3 requires a separate
-review of plugins, index migration and Wanda's vector index.
+`v1.3.20-12` for the original application-only upgrade. The subsequent search
+upgrade now selects Wikimedia `v3.8.0-6` and retains the `data_osdata` name. Use the separate
+[OpenSearch 3 migration](opensearch3-migration.md) to rebuild both CirrusSearch and
+Wanda after deleting/recreating only that search volume. Do not reuse its old
+1.3 files with the new node.
 
 CirrusSearch `REL1_47` requires MediaWiki >=1.47 and Elastica >=6.0.1. Both
 extensions now use their matching branches. The suite exercises index creation,

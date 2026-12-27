@@ -1,12 +1,12 @@
 # LHlab wiki — MediaWiki Docker Stack
 
-A customizable Docker Compose stack from **LHlab wiki**, based on MediaWiki 1.47.1 with MariaDB, OpenSearch, CirrusSearch, Elastica, Memcached, ClamAV, scheduled maintenance jobs, and a custom MediaWiki image.
+A customizable Docker Compose stack from **LHlab wiki**, based on MediaWiki 1.47.2 with MariaDB, OpenSearch, CirrusSearch, Elastica, Memcached, ClamAV, scheduled maintenance jobs, and a custom MediaWiki image.
 
 ## Included services
 
-- **MediaWiki 1.47.1** with Apache and PHP
+- **MediaWiki 1.47.2** with Apache and PHP
 - **MariaDB 12.3 LTS** as the database
-- **OpenSearch 1.3.20** as the CirrusSearch backend
+- **OpenSearch 3.8.0** as the CirrusSearch backend
 - **CirrusSearch** and **Elastica** from the MediaWiki `REL1_47` branches
 - **Memcached** and the MemcachePHP administration UI
 - **ClamAV** for upload scanning (optional `clamav` profile)
@@ -20,15 +20,24 @@ and [Wanda and OpenSearch](#wanda-and-opensearch).
 
 ## Important compatibility information
 
-CirrusSearch `REL1_47` still supports the configured Wikimedia OpenSearch 1.3 image,
-but upstream deprecates that backend for this release. A future backend upgrade
-needs matching Wikimedia plugins and a separate index migration; changing only
-the OpenSearch tag is insufficient.
+The default backend is Wikimedia OpenSearch `v3.8.0-6`, with its matching search
+plugins, on the existing **`data_osdata`** volume name. **Before the first 3.x start,
+stop writers, delete/recreate only that search volume and rebuild CirrusSearch
+and Wanda** using the [migration procedure](docs/opensearch3-migration.md).
+The old 1.3 data files cannot be reused by 3.x. All indexes in the volume are lost
+when it is cleared; keep a search backup if exact rollback is required. Database
+and upload mounts stay the same. See the [Parsoid compatibility audit](docs/parsoid-opensearch-compatibility.md)
+for extension coverage and limitations.
+
+Renovate recognizes stable Wikimedia tags in the form `vX.Y.Z-BUILD`, including
+future major versions such as `v4.0.0-1`. Each major line gets a separate update
+proposal; automatic merging remains disabled. Recognizing a tag does not establish
+compatibility or migrate an existing search volume.
 
 This stack uses the Wikimedia OpenSearch image containing the search plugins expected by CirrusSearch:
 
 ```text
-docker-registry.wikimedia.org/repos/search-platform/cirrussearch-opensearch-image:v1.3.20-12
+docker-registry.wikimedia.org/repos/search-platform/cirrussearch-opensearch-image:v3.8.0-6
 ```
 
 The image is primarily intended for `linux/amd64`. On Apple Silicon, Docker may require amd64 emulation or a locally built Wikimedia OpenSearch image.
@@ -428,7 +437,7 @@ The Compose configuration should use the following service definition:
 services:
   opensearch:
     platform: ${OPENSEARCH_PLATFORM:-linux/amd64}
-    image: docker-registry.wikimedia.org/repos/search-platform/cirrussearch-opensearch-image:${OPENSEARCH_VERSION:-v1.3.20-12}
+    image: docker-registry.wikimedia.org/repos/search-platform/cirrussearch-opensearch-image:${OPENSEARCH_VERSION:-v3.8.0-6}
     restart: unless-stopped
     environment:
       - TZ=${TZ:-UTC}
@@ -486,8 +495,8 @@ docker compose exec -T opensearch \
   curl -fsS http://localhost:9200/
 ```
 
-With the default `v1.3.20-12` image tag, the response should report OpenSearch
-1.3.20. If you deliberately selected another compatible tag, check that version.
+With the default `v3.8.0-6` image tag, the response should report OpenSearch
+3.8.0. If you deliberately selected another compatible tag, check that version.
 
 List the installed plugins:
 
@@ -554,7 +563,7 @@ CirrusSearch
 3. Rename `MW_ES_URL` to `MW_OPENSEARCH_URL` and `ES_VERSION` to `OPENSEARCH_VERSION`.
 4. Rename `ES_HEAP_MIN` and `ES_HEAP_MAX` to `OPENSEARCH_HEAP_MIN` and `OPENSEARCH_HEAP_MAX`.
 5. Change `$wgCirrusSearchServers` from `elasticsearch` to `opensearch`.
-6. Use a new `data_osdata` volume; do not mount the old Elasticsearch data volume into OpenSearch.
+6. Empty/recreate only the managed `data_osdata` search volume before starting OpenSearch 3; never reuse old Elasticsearch or OpenSearch 1.3 files.
 7. Start OpenSearch and wait until its health status is yellow or green.
 8. Rebuild the CirrusSearch indexes with `--startOver`.
 9. Run the application and E2E tests.
@@ -631,7 +640,7 @@ Disable both the profile and `CLAMAV_ENABLED` if ClamAV is not required.
 ## Wanda and OpenSearch
 
 Wanda 4.0.0 and WandaScore are installed in the image but loaded conditionally by
-example and setup-generated settings. They share the existing OpenSearch 1.3.20
+example and setup-generated settings. They share the OpenSearch 3.8.0
 service with CirrusSearch; no additional Compose profile or search service is needed:
 
 ```dotenv
@@ -644,7 +653,7 @@ The `.env` key's spelling above matches the public template; Compose passes it
 into the container as `MW_WANDA_OPENAI_API_KEY`. The password-file alternative
 is described under [Use password files with Docker Compose](#use-password-files-with-docker-compose).
 Keep OpenSearch internal. Wanda requires the `opensearch-knn` plugin, which is
-included in the configured Wikimedia `v1.3.20-12` image. Verify it after changing
+included in the configured Wikimedia `v3.8.0-6` image. Verify it after changing
 the image with:
 
 ```bash
@@ -670,8 +679,10 @@ docker compose exec -T -u www-data mediawiki \
 
 This queues jobs for the existing job runner. Embedding requests use your configured
 provider and may incur costs. Monitor OpenSearch memory during indexing; CirrusSearch
-and Wanda now share its heap and CPU. Keep the Wikimedia OpenSearch 1.3 image for
-CirrusSearch compatibility.
+and Wanda now share its heap and CPU. Use the Wikimedia image with its search
+plugins. The default is Wikimedia `v3.8.0-6`; existing 1.3 deployments need the
+[OpenSearch 3 migration](docs/opensearch3-migration.md), including deletion/recreation of `data_osdata` under the same name and both
+search-index rebuilds.
 
 ### Upgrading from Wanda 3
 
@@ -683,7 +694,10 @@ that file. Remove `elasticsearch` from `COMPOSE_PROFILES`, and remove obsolete
 and any local Compose overrides for that service.
 
 Run the Wanda reindex command to create its new OpenSearch index. Existing
-CirrusSearch indexes and `data_osdata` stay in place; do not recreate that volume.
+CirrusSearch indexes and the current search volume stay in place when upgrading
+only Wanda. A separate [OpenSearch 1.3-to-3 migration](docs/opensearch3-migration.md)
+requires clearing/recreating the existing search volume; never reuse the 1.3 data
+files in OpenSearch 3.
 Wanda 4 cannot use the old Elasticsearch index. After successful verification,
 remove the old Elasticsearch container if it still exists. Its former `data_esdata`
 volume is no longer declared by Compose and is retained until you deliberately
@@ -716,7 +730,7 @@ The UI requires Basic Auth. Deleting an item or flushing a server uses a POST fo
 
 - `data_db` stores the MariaDB database.
 - `data_mw_images` stores uploaded MediaWiki files.
-- `data_osdata` stores the CirrusSearch and Wanda OpenSearch indexes.
+- `data_osdata` stores the CirrusSearch and Wanda OpenSearch 3 indexes.
 - `clamav_db` stores ClamAV signatures.
 
 The OpenSearch index is derived data and can be rebuilt from the MediaWiki database. Database and uploaded-file backups remain essential.
@@ -788,7 +802,7 @@ If overriding search settings in CI, use the current variable names:
 
 ```dotenv
 MW_OPENSEARCH_URL=http://opensearch:9200
-OPENSEARCH_VERSION=v1.3.20-12
+OPENSEARCH_VERSION=v3.8.0-6
 OPENSEARCH_HEAP_MIN=512m
 OPENSEARCH_HEAP_MAX=512m
 ```
@@ -812,7 +826,7 @@ Only fixable CRITICAL findings block publication on vulnerability grounds. See [
 
 ## Production upgrade from 1.46.x to 1.47.1
 
-The image now uses MediaWiki **1.47.1** and all ten release-branch extensions use
+The image now uses MediaWiki **1.47.2** and all ten release-branch extensions use
 `REL1_47`. Independent extension releases and reviewed Wanda/WandaScore/RottenLinks
 commits retain their existing versions. See the [upgrade review](docs/mediawiki-1.47-upgrade.md)
 for release-note implications, the review of the four existing patches and the
@@ -836,8 +850,10 @@ version-specific Guzzle requirement correction needed by the official 1.47.1 ima
    enabled too if those extensions are used in production.
 5. Rebuild CirrusSearch indexes with
    `docker compose --env-file .env exec -T mediawiki /usr/local/bin/generate-opensearch-index.sh`.
-   The configured OpenSearch 1.3 image and its volume remain usable for this
-   release. Plan its replacement separately because upstream now deprecates it.
+   This checkout now selects OpenSearch 3; clear/recreate the existing search volume first. If the
+   existing deployment uses OpenSearch 1.3, follow the separate
+   [OpenSearch 3 migration](docs/opensearch3-migration.md) and rebuild Wanda too
+   before reopening traffic.
 6. Restore `MW_AUTO_UPDATE=false`, recreate MediaWiki and check `Special:Version`,
    login, page edits/rendering, extension tags, search, uploads, scheduled jobs and
    optional Wanda. Keep backups for database rollback; changing the image tag
@@ -896,7 +912,7 @@ This usually indicates that CirrusSearch is connected to Elasticsearch or to a p
 Confirm that the configured image is:
 
 ```text
-docker-registry.wikimedia.org/repos/search-platform/cirrussearch-opensearch-image:v1.3.20-12
+docker-registry.wikimedia.org/repos/search-platform/cirrussearch-opensearch-image:v3.8.0-6
 ```
 
 Then recreate the OpenSearch container and rebuild the index.

@@ -210,10 +210,12 @@
       "matchPackageNames": [
         "docker-registry.wikimedia.org/repos/search-platform/cirrussearch-opensearch-image"
       ],
-      "allowedVersions": "/^v1\\.3\\.\\d+-\\d+$/",
+      "allowedVersions": "/^v\\d+\\.\\d+\\.\\d+-\\d+$/",
       "versioning": "regex:^v(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-(?<build>\\d+)$",
       "minimumReleaseAgeBehaviour": "timestamp-optional",
-      "groupName": "CirrusSearch OpenSearch"
+      "groupName": "CirrusSearch OpenSearch",
+      "description": "Track stable Wikimedia OpenSearch images, including future major versions; review major upgrades and index migrations separately",
+      "separateMultipleMajor": true
     },
     {
       "matchDatasources": [

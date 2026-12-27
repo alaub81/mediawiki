@@ -429,7 +429,7 @@ if ($clamavEnabled) {
         ],
     ];
 } else {
-    $wgAntivirus = false;
+    $wgAntivirus = null;
 }
 
 # File Upload Restriction
