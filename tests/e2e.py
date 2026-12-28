@@ -12,6 +12,7 @@ import uuid
 
 from stack import ROOT, resolve
 from setup_lifecycle import check_setup_lifecycle
+from image_startup import check_image_startup
 
 
 def main():
@@ -61,6 +62,14 @@ def main():
         try:
             if not args.skip_build:
                 run(*command, "build", "--pull")
+            if (args.source_root / "tests/image_startup.py").is_file():
+                check_image_startup(
+                    {
+                        name: config["services"][name]["image"]
+                        for name in ("mediawiki", "memcachephp")
+                    },
+                    args.reports / "startup",
+                )
             if args.source_root.resolve() == ROOT:
                 for use_secrets in (False, True):
                     check_setup_lifecycle(

@@ -51,6 +51,18 @@ For normal checks and diagnostics, use the README's
 [persistent volumes](../README.md#persistent-volumes) and
 [troubleshooting](../README.md#troubleshooting) sections.
 
+## Image startup
+
+Both application images configure Apache's internal default `ServerName` as
+`localhost`. Public wiki URLs remain configured through the existing MediaWiki
+settings; request-based Apache redirects still use the request host and port.
+Apache remains PID 1, and its background Supercronic starts with `-no-reap`
+because it is not the container init process. This avoids the startup warnings
+without filtering stderr or reducing the logging level.
+
+References: [Apache ServerName](https://httpd.apache.org/docs/2.4/mod/core.html#servername)
+and the [Supercronic option definition](https://github.com/aptible/supercronic/blob/v0.2.52/main.go).
+
 ## Resource planning
 
 Historical measurements before Wanda 4 (with a separate Elasticsearch service) on a Docker Desktop VM with 7.75 GiB allocated (27 September 2026, `docker stats`, roughly four seconds between samples):

@@ -23,7 +23,7 @@ runs reuse matching installed versions. All generated tools/caches are ignored.
 | Tool | Pinned version | Declaration |
 | --- | --- | --- |
 | ShellCheck | 0.12.0 | `lint-tools.json` |
-| Hadolint | 2.17.0 | `lint-tools.json` |
+| Hadolint | 2.18.0 | `lint-tools.json` |
 | Actionlint | 1.7.12 | `lint-tools.json` |
 | Trivy | 0.77.0 | `lint-tools.json` |
 | Ruff | 0.17.8 | `tests/requirements-lint.txt` |
@@ -34,7 +34,7 @@ runs reuse matching installed versions. All generated tools/caches are ignored.
 Native release downloads must match their platform-specific SHA-256 checksums.
 An existing executable with the required version can instead be copied from
 the host PATH into the isolated tool directory. Hadolint has no macOS binary in
-this manifest, so macOS users must provide Hadolint 2.17.0 on PATH first. Missing
+this manifest, so macOS users must provide Hadolint 2.18.0 on PATH first. Missing
 assets, wrong versions and checksum failures stop the check; they are not skipped.
 Keep all platform versions/checksums together when updating the manifest.
 
@@ -163,6 +163,27 @@ because its security assertions must remain active.
 
 Use `./tests/integration-check.sh --image EXISTING_IMAGE` to test an already built
 MemcachePHP image without rebuilding or deleting that image.
+
+### Image startup check
+
+After building the test images, run the focused check with:
+
+```bash
+./tests/run-python.sh tests/image_startup.py \
+  --mediawiki-image mediawiki-ci:local --memcachephp-image memcachephp-ci:local
+```
+
+The test starts each real image with its normal entrypoint in a disposable,
+network-isolated container. It checks Apache configuration and HTTP responses,
+request-host/port preservation in redirects, the two targeted startup warnings
+and a clean container stop. MediaWiki also executes a harmless second-resolution
+cron fixture as `www-data`; no wiki database or search backend is required.
+Only the fixture helper is bind-mounted, and all test containers/anonymous
+volumes are removed. Logs go to the ignored `.test-reports/startup/` by default.
+
+The full E2E runner invokes this check for source revisions containing the test,
+including release validation on both native architectures. Older release
+checkouts without it keep their previous validation flow.
 
 ### Full MediaWiki E2E suite
 

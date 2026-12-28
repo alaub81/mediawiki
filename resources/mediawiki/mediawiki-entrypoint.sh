@@ -169,9 +169,8 @@ if [ "${MW_JOBS_CRON:-false}" = "true" ]; then
     "runuser -u www-data -- php /var/www/html/maintenance/run.php runJobs --wait --maxjobs=200"
 fi
 
-# Start supercronic in the background (logs in JSON format)
-# Alternative without JSON: /usr/local/bin/supercronic "$CRON_FILE" &
-/usr/local/bin/supercronic -json "$CRON_FILE" &
+# Apache becomes PID 1 below; Supercronic must not try to act as the container reaper.
+/usr/local/bin/supercronic -json -no-reap "$CRON_FILE" &
 echo "[entrypoint] INFO: Supercronic started with cron file $CRON_FILE"
 
 # Start Apache in the foreground (PID 1)

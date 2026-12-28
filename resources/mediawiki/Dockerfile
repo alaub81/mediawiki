@@ -107,5 +107,9 @@ RUN set -eux; \
     apt-get clean; \
     rm -rf /var/lib/apt/lists/*
 
+# Apache serves behind the configured public URL; its internal default needs a name.
+RUN printf '%s\n' 'ServerName localhost' > /etc/apache2/conf-available/server-name.conf \
+  && a2enconf server-name
+
 ENTRYPOINT ["/usr/local/bin/mediawiki-entrypoint.sh"]
 CMD ["apache2-foreground"]
