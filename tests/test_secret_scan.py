@@ -4,7 +4,6 @@ from contextlib import redirect_stdout
 import io
 import json
 from pathlib import Path
-import secrets
 import subprocess
 import tempfile
 import unittest
@@ -29,8 +28,9 @@ class SecretScanTests(unittest.TestCase):
         self.git("config", "core.hooksPath", "/dev/null")
         self.save("README.md", "Public fixture\n")
         self.base = self.git("rev-parse", "HEAD")
-        # A generated, deliberately unusable local fixture, never a provider credential.
-        self.secret = secrets.token_urlsafe(32)
+        # Synthetic hex fixture with stable entropy and no Gitleaks stopwords.
+        # Assemble short chunks so the fixture definition is not itself a finding.
+        self.secret = "".join(("01234567", "89abcdef", "fedcba98", "76543210"))
 
     def git(self, *arguments):
         return subprocess.check_output(
