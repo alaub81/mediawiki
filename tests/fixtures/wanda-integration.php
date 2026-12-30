@@ -55,6 +55,7 @@ if ( $missing ) {
     throw new RuntimeException( 'Unknown Codex icons requested by Wanda: ' . implode( ', ', array_keys( $missing ) ) );
 }
 require __DIR__ . '/wanda-utf8.php';
+require __DIR__ . '/wanda-context.php';
 echo 'PASS Wanda + WandaScore: authenticated chat, five factors, UTF-8 response and cache; local provider only', PHP_EOL;
 } catch ( \Throwable $error ) {
     fwrite( STDERR, 'Wanda integration failed: ' . $error . PHP_EOL );

@@ -17,6 +17,12 @@ if ( $_SERVER['REQUEST_URI'] === '/api/embed' ) {
 }
 if ( $_SERVER['REQUEST_URI'] === '/fixture-index/_search' ) {
     file_put_contents( '/tmp/wanda-search-requests.jsonl', json_encode( $request, JSON_THROW_ON_ERROR ) . "\n", FILE_APPEND );
+    if ( is_file( '/tmp/wanda-fixture-hits.json' ) ) {
+        $hits = json_decode( file_get_contents( '/tmp/wanda-fixture-hits.json' ), true, 512, JSON_THROW_ON_ERROR );
+        $kind = isset( $request['query']['nested'] ) ? 'vector' : 'keyword';
+        echo json_encode( [ 'hits' => [ 'hits' => $hits[$kind] ] ], JSON_THROW_ON_ERROR );
+        return;
+    }
     echo '{"hits":{"hits":[]}}';
     return;
 }

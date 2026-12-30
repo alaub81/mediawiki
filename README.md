@@ -346,6 +346,22 @@ plugins. The default is Wikimedia `v3.8.0-6`; existing 1.3 deployments need the
 [OpenSearch 3 migration](docs/opensearch3-migration.md), including deletion/recreation of `data_osdata` under the same name and both
 search-index rebuilds.
 
+### Pages in the chat context
+
+By default Wanda answers from at most 3 pages and drops pages that only one of its
+two searches (vector or keyword) has found. The image adds settings for questions
+that need more pages, such as "which partners offer ...":
+
+```php
+$wgWandaSearchCandidates = 30;          // hits per search before namespace/read filtering (default 10)
+$wgWandaContextPages = 8;               // pages given to the model (default 3)
+$wgWandaContextMinScoreFraction = 0.4;  // below 0.5 also keeps pages found by one search (default 0.55)
+$wgWandaMaxContextChars = 100000;       // bytes for all pages together (Wanda default 10000)
+```
+
+If the pages do not fit, the longest ones are shortened. More pages mean more input
+tokens per question.
+
 ### Upgrading from Wanda 3
 
 Rebuild the MediaWiki image with the new Wanda pin before enabling Wanda 4. In an

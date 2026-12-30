@@ -3,7 +3,7 @@
 set -euo pipefail
 FIXTURES="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../fixtures" && pwd)"
 docker compose exec -T opensearch bin/opensearch-plugin list | grep -Fx opensearch-knn
-for name in settings provider integration utf8 opensearch; do
+for name in settings provider integration utf8 context opensearch; do
   docker compose cp "$FIXTURES/wanda-$name.php" "mediawiki:/tmp/wanda-$name.php"
 done
 docker compose exec -T mediawiki sh -eu -c '

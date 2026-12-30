@@ -1,0 +1,130 @@
+Wanda 4.1.0 (master @ 04be737ee431): configurable number of pages in the chat context
+
+The chat reads at most 3 pages and drops every page below 55 % of the best fused
+score. A page found by only one of the two searches (vector or keyword) reaches at
+most 50 % of a page that leads both, so questions like "which partners offer ..."
+often got one or two pages. New settings, the defaults keep the upstream selection:
+
+- WandaContextPages (3): maximum number of pages
+- WandaContextMinScoreFraction (0.55): lower bound relative to the best page
+
+If the pages together exceed WandaMaxContextChars, the longest ones are shortened,
+so that one long PDF no longer pushes the following pages out of the context.
+Local retrieval feature, not an upstream fix.
+
+Apply after wanda-utf8-truncation.patch from the MediaWiki root:
+patch -p1 -d /var/www/html < wanda-context-pages.patch
+
+diff --git a/extensions/Wanda/extension.json b/extensions/Wanda/extension.json
+--- a/extensions/Wanda/extension.json
++++ b/extensions/Wanda/extension.json
+@@ -337,6 +337,8 @@
+ 		"WandaSearchEngineCAFile": null,
+ 		"WandaVectorSearchMinScore": 1.7,
+ 		"WandaSearchCandidates": 10,
++		"WandaContextPages": 3,
++		"WandaContextMinScoreFraction": 0.55,
+ 		"WandaLLMMaxTokens": 1000,
+ 		"WandaLLMTemperature": "0.7",
+ 		"WandaLLMTimeout": 30,
+diff --git a/extensions/Wanda/includes/APIChat.php b/extensions/Wanda/includes/APIChat.php
+--- a/extensions/Wanda/includes/APIChat.php
++++ b/extensions/Wanda/includes/APIChat.php
+@@ -979,7 +979,7 @@ class APIChat extends ApiBase {
+ 		$discovery = new WandaSemanticDiscovery( $this->getContext() );
+ 		return $discovery->queryChat(
+ 			$queryText,
+-			3,
++			max( 1, (int)( $this->getConfig()->get( 'WandaContextPages' ) ?? 3 ) ),
+ 			$allowedNamespaces,
+ 			fn ( $titleText ) => $this->canUserReadTitle( $titleText, $allowedNamespaces )
+ 		);
+diff --git a/extensions/Wanda/includes/WandaSemanticDiscovery.php b/extensions/Wanda/includes/WandaSemanticDiscovery.php
+--- a/extensions/Wanda/includes/WandaSemanticDiscovery.php
++++ b/extensions/Wanda/includes/WandaSemanticDiscovery.php
+@@ -217,18 +217,12 @@ class WandaSemanticDiscovery {
+ 		}
+ 
+ 		$fusedScores = self::fuseScores( [ $vectorTitles, $keywordTitles ] );
+-		$topScore = reset( $fusedScores ) ?: 0.0;
+-		$topTitles = [];
+-		foreach ( $fusedScores as $title => $score ) {
+-			// Drop low-scoring single-retriever hits if significantly below the top score
+-			if ( $topScore > 0 && $score < $topScore * 0.55 ) {
+-				continue;
+-			}
+-			$topTitles[] = $title;
+-			if ( count( $topTitles ) >= $limit ) {
+-				break;
+-			}
+-		}
++		$minFraction = (float)( $config->get( 'WandaContextMinScoreFraction' ) ?? 0.55 );
++		$topTitles = self::selectContextTitles( $fusedScores, $limit, $minFraction );
++		$contentMap = self::fitContents(
++			array_intersect_key( $contentMap, array_flip( $topTitles ) ),
++			(int)( $config->get( 'WandaMaxContextChars' ) ?? 10000 )
++		);
+ 
+ 		$combinedContent = [];
+ 		$sources = [];
+@@ -259,6 +253,60 @@ class WandaSemanticDiscovery {
+ 		];
+ 	}
+ 
++	/**
++	 * Pick the pages for the chat context from the fused ranking.
++	 *
++	 * @param array<string|int,float> $fusedScores Map of title => score, best first
++	 * @param int $limit Maximum number of pages
++	 * @param float $minFraction Pages below this fraction of the best score are dropped. A page
++	 *   found by only one of the two searches reaches at most half the score of a page that
++	 *   leads both, so values above 0.5 can drop all of them.
++	 * @return string[]
++	 */
++	public static function selectContextTitles( array $fusedScores, int $limit, float $minFraction ): array {
++		$floor = ( reset( $fusedScores ) ?: 0.0 ) * $minFraction;
++		$titles = [];
++		foreach ( $fusedScores as $title => $score ) {
++			if ( $score < $floor || count( $titles ) >= $limit ) {
++				break;
++			}
++			// PHP turns numeric titles into integer keys
++			$titles[] = (string)$title;
++		}
++		return $titles;
++	}
++
++	/**
++	 * Shorten the longest pages so that all pages fit into the context together. Without this,
++	 * one long PDF pushes every page after it out of the context.
++	 *
++	 * @param array<string|int,string> $contents Map of title => text
++	 * @param int $budget Bytes for all pages, including their header lines
++	 * @return array<string|int,string>
++	 */
++	public static function fitContents( array $contents, int $budget ): array {
++		$marker = "\n[...truncated...]";
++		foreach ( $contents as $title => $content ) {
++			// Header line "--- [P1] From page: TITLE ---" plus separators
++			$budget -= strlen( (string)$title ) + 32;
++		}
++		$lengths = array_map( 'strlen', $contents );
++		asort( $lengths );
++		$left = count( $lengths );
++		foreach ( $lengths as $title => $length ) {
++			// Space that short pages do not need goes to the longer ones
++			$share = intdiv( max( 0, $budget ), $left );
++			if ( $length > $share ) {
++				$cut = max( 0, $share - strlen( $marker ) );
++				$contents[$title] = mb_strcut( $contents[$title], 0, $cut, 'UTF-8' ) . $marker;
++				$length = $share;
++			}
++			$budget -= $length;
++			$left--;
++		}
++		return $contents;
++	}
++
+ 	/**
+ 	 * Merge multiple ranked lists of titles using Reciprocal Rank Fusion (RRF).
+ 	 *
